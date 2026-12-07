@@ -2048,10 +2048,12 @@ function buildBookingTable(bks){
       ? '<span class="bk-tag bk-tag-delivery">🚚 Doorstep Delivery</span>'
       : '<span class="bk-tag bk-tag-pickup">🏬 Self Pickup</span>';
     var pickup = b.pickup && b.pickup.date ? b.pickup.date : b.pickup;
+    var isOverdue = pickup && new Date(pickup) < new Date() && ["pending_kyc","pending","confirmed"].indexOf(b.status) > -1;
+    var overdueTag = isOverdue ? ' <span style="background:#fee2e2;color:#dc2626;font-weight:700;font-size:.7rem;padding:2px 8px;border-radius:20px;white-space:nowrap">⚠ Overdue</span>' : '';
     return '<tr>' +
       '<td style="font-weight:700;color:var(--yd);font-family:monospace">'+(b.bookingId||id||"—")+'</td>' +
       '<td>'+tag+'</td>' +
-      '<td style="font-size:.8rem;color:var(--ts);white-space:nowrap">'+(pickup ? new Date(pickup).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}) : "—")+'</td>' +
+      '<td style="font-size:.8rem;color:var(--ts);white-space:nowrap">'+(pickup ? new Date(pickup).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}) : "—")+overdueTag+'</td>' +
       '<td><button class="btn btn-y btn-sm" style="font-weight:700;padding:6px 14px" onclick="openBkDetailsModal(\''+id+'\')">View Booking</button></td>' +
     '</tr>';
   }).join("");

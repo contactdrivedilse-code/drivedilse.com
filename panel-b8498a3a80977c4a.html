@@ -328,6 +328,8 @@ body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--t);min-heig
       <div class="nav-item" data-tab="tickets"   onclick="navTo('tickets',this)">   <span class="nav-icon">🎫</span>Support Tickets <span class="nav-badge" id="nb-tickets">0</span></div>
       <div class="sidebar-section">Team</div>
       <div class="nav-item" data-tab="employees" onclick="navTo('employees',this)"><span class="nav-icon">🪪</span>Employees</div>
+      <div class="sidebar-section">Host Marketplace</div>
+      <div class="nav-item" data-tab="hosts" onclick="navTo('hosts',this)"><span class="nav-icon">🏠</span>Hosts <span style="font-size:.65rem;opacity:.6">(private)</span></div>
     </div>
 
     <div class="sidebar-backdrop" id="panel-sidebar-backdrop" onclick="closePanelSidebar()"></div>
@@ -619,6 +621,69 @@ body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--t);min-heig
     <div class="modal-footer" style="margin-top:16px">
       <button class="btn btn-g btn-sm" style="flex:1" onclick="closeCouponModal()">Cancel</button>
       <button class="btn btn-y btn-sm" style="flex:1" id="cpm-submit-btn" onclick="submitCouponForm()">Save Coupon</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="host-modal">
+  <div class="modal-box" style="max-width:640px;width:100%;max-height:90vh;overflow-y:auto">
+    <div class="modal-title" id="host-modal-title">Add Host</div>
+    <input type="hidden" id="hm-id">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px">
+      <div style="grid-column:1/-1"><label class="lbl">Name *</label><input class="inp" id="hm-name" placeholder="e.g. Ramesh Kulkarni"></div>
+      <div><label class="lbl">Phone</label><input class="inp" id="hm-phone"></div>
+      <div><label class="lbl">Email</label><input class="inp" id="hm-email"></div>
+      <div><label class="lbl">City</label><input class="inp" id="hm-city"></div>
+      <div><label class="lbl">Source</label><input class="inp" id="hm-source" placeholder="referral / taxi stand / agency…"></div>
+      <div>
+        <label class="lbl">Program</label>
+        <select class="inp" id="hm-program" onchange="onHostProgramChange()">
+          <option value="direct">Direct (host keeps 80%)</option>
+          <option value="assured">Assured (host keeps 60%)</option>
+        </select>
+      </div>
+      <div><label class="lbl">DriveDilSe commission %</label><input class="inp" type="number" id="hm-commission"></div>
+      <div>
+        <label class="lbl">Status</label>
+        <select class="inp" id="hm-status">
+          <option value="lead">Lead</option>
+          <option value="contacted">Contacted</option>
+          <option value="docs_pending">Docs Pending</option>
+          <option value="verified">Verified</option>
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
+          <option value="delisted">Delisted</option>
+        </select>
+      </div>
+      <div><label class="lbl">PAN</label><input class="inp" id="hm-pan"></div>
+      <div><label class="lbl">GSTIN</label><input class="inp" id="hm-gstin"></div>
+      <div style="grid-column:1/-1"><label class="lbl">Notes</label><textarea class="inp" id="hm-notes" rows="2" placeholder="Call notes, negotiated terms, etc."></textarea></div>
+    </div>
+
+    <div id="hm-cars-section" style="display:none;margin-top:18px;border-top:1px solid var(--b);padding-top:14px">
+      <div style="font-weight:800;font-size:.88rem;margin-bottom:8px">Cars</div>
+      <div id="hm-cars-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px"></div>
+      <div style="background:var(--wg);border:1px solid var(--b);border-radius:10px;padding:12px">
+        <div style="font-weight:700;font-size:.82rem;margin-bottom:8px">+ Add a car</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input class="inp" id="hmc-name" placeholder="Car name e.g. Swift Dzire">
+          <input class="inp" id="hmc-category" placeholder="Category e.g. Sedan">
+          <input class="inp" id="hmc-reg" placeholder="Registration number">
+          <select class="inp" id="hmc-plate">
+            <option value="private">Private plate</option>
+            <option value="commercial">Commercial plate</option>
+            <option value="taxi">Taxi plate</option>
+          </select>
+          <input class="inp" type="number" id="hmc-price" placeholder="Price/day ₹">
+        </div>
+        <button class="btn btn-y btn-sm" style="margin-top:8px" onclick="addHostCar()">Add Car</button>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="margin-top:16px">
+      <button class="btn btn-g btn-sm" style="flex:1" onclick="closeHostModal()">Cancel</button>
+      <button class="btn btn-g btn-sm" style="flex:1;background:#fee2e2;color:#dc2626;border:none" id="hm-delete-btn" onclick="deleteHostLead()">🗑️ Delete Lead</button>
+      <button class="btn btn-y btn-sm" style="flex:1" id="hm-submit-btn" onclick="submitHostForm()">Save Host</button>
     </div>
   </div>
 </div>
@@ -1224,15 +1289,16 @@ function applyRoleUI(){
   document.getElementById("top-role-name").textContent = isFleet ? "Fleet Manager" : "Admin";
   // Sidebar: hide Finance and Team sections for fleet manager
   document.querySelectorAll(".sidebar-section, .nav-item[data-tab='revenue']").forEach(function(el){
-    if(el.classList.contains("sidebar-section") && (el.textContent.trim() === "Finance" || el.textContent.trim() === "Team")){
+    if(el.classList.contains("sidebar-section") && (el.textContent.trim() === "Finance" || el.textContent.trim() === "Team" || el.textContent.trim() === "Host Marketplace")){
       el.style.display = isFleet ? "none" : "";
     }
     if(el.dataset && el.dataset.tab === "revenue"){
       el.style.display = isFleet ? "none" : "";
     }
   });
-  // Hide Coupons, Smart Pricing, Blog, Customers, Support Tickets and Employees for fleet manager
-  ["coupons","pricing","blog","customers","tickets","employees"].forEach(function(tab){
+  // Hide Coupons, Smart Pricing, Blog, Customers, Support Tickets, Employees and
+  // Hosts (internal-only marketplace CRM) for fleet manager
+  ["coupons","pricing","blog","customers","tickets","employees","hosts"].forEach(function(tab){
     var navEl = document.querySelector(".nav-item[data-tab='"+tab+"']");
     if(navEl) navEl.style.display = isFleet ? "none" : "";
   });
@@ -1260,7 +1326,7 @@ function navTo(tab, el){
     toast("Use a booking's checkout checklist to record deductions — refunds are admin-only.", "error");
     return;
   }
-  if(["pricing","blog","customers","tickets","employees","fleetanalytics"].indexOf(tab) > -1 && currentRole === "fleet"){
+  if(["pricing","blog","customers","tickets","employees","fleetanalytics","hosts"].indexOf(tab) > -1 && currentRole === "fleet"){
     toast("This section isn't available for Fleet Manager.", "error");
     return;
   }
@@ -1386,7 +1452,367 @@ async function renderTab(tab){
     await renderEmployees(isLocal, c);
   } else if(tab === "expiryalerts"){
     await renderExpiryAlertsPage(isLocal, c);
+  } else if(tab === "hosts"){
+    await renderHosts(isLocal, c);
   }
+}
+
+// ── Host Marketplace (Phase A, internal only — not linked anywhere public) ──
+var HOSTS_CACHE = [];
+var HOSTS_ROADMAP_CACHE = [];
+var _hostModalId = "";
+var _hostModalCars = [];
+var _hostCarDocsOpenId = "";
+
+async function renderHosts(isLocal, c){
+  if(isLocal){
+    c.innerHTML = '<div class="page-title">Hosts</div><div class="page-sub">Could not load — please log in again.</div>';
+    return;
+  }
+  var hosts = [], metrics = null, roadmap = [];
+  try {
+    var r = await Promise.all([
+      adminFetch("/admin/hosts"),
+      adminFetch("/admin/hosts/metrics"),
+      adminFetch("/admin/hosts/roadmap"),
+    ]);
+    hosts = r[0]; metrics = r[1]; roadmap = r[2];
+  } catch(e){
+    c.innerHTML = '<div class="page-title">Hosts</div><div class="page-sub">Failed to load: '+esc(e.message)+'</div>';
+    return;
+  }
+  HOSTS_CACHE = hosts;
+  HOSTS_ROADMAP_CACHE = roadmap;
+
+  var statHtml = [
+    {icon:"🏠", val:String(metrics.totalHosts), lbl:"Total Hosts"},
+    {icon:"✅", val:String(metrics.activeDirectHosts), lbl:"Active Direct Hosts"},
+    {icon:"🚗", val:String(metrics.totalHostCars), lbl:"Host Cars Listed"},
+  ].map(function(s){
+    return '<div class="stat-card" style="flex:1;min-width:160px">'+
+      '<div class="stat-icon">'+statIcon(s.icon)+'</div>'+
+      '<div class="stat-num">'+s.val+'</div>'+
+      '<div class="stat-lbl">'+s.lbl+'</div>'+
+    '</div>';
+  }).join("");
+
+  c.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:10px">' +
+      '<div><div class="page-title" style="margin-bottom:0">Hosts</div>' +
+      '<div class="page-sub" style="margin-top:2px">Internal only — nothing here is visible on the public site yet.</div></div>' +
+      '<button class="btn btn-y btn-sm" onclick="openHostModal(null)" style="white-space:nowrap">+ Add Host</button>' +
+    '</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 20px">' + statHtml + '</div>' +
+    renderCommissionCalculatorHtml() +
+    '<div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap">' +
+      '<div class="page-title" style="font-size:1.05rem;margin-bottom:0">Host Pipeline</div>' +
+      '<select class="inp" id="host-status-filter" style="max-width:200px" onchange="renderHostCards()">' +
+        '<option value="">All statuses</option>' +
+        ['lead','contacted','docs_pending','verified','active','paused','delisted'].map(function(s){
+          return '<option value="'+s+'">'+hostStatusLabel(s)+'</option>';
+        }).join("") +
+      '</select>' +
+    '</div>' +
+    '<div class="v-grid" id="host-cards-container"></div>' +
+    '<div style="margin-top:30px">' +
+      '<div class="page-title" style="font-size:1.05rem">90-Day Roadmap</div>' +
+      '<div class="page-sub" style="margin-bottom:12px">From the partner proposal’s own Section 9/10 — tick items off as they’re actually done.</div>' +
+      '<div id="host-roadmap-container"></div>' +
+    '</div>';
+
+  renderHostCards();
+  renderCommissionResult();
+  renderHostRoadmap();
+}
+
+function hostStatusLabel(s){
+  return {lead:"Lead", contacted:"Contacted", docs_pending:"Docs Pending", verified:"Verified", active:"Active", paused:"Paused", delisted:"Delisted"}[s] || s;
+}
+function hostCarStatusLabel(s){
+  return {draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Active", paused:"Paused", delisted:"Delisted"}[s] || s;
+}
+
+function renderHostCards(){
+  var container = document.getElementById("host-cards-container");
+  var filter = document.getElementById("host-status-filter").value;
+  var visible = HOSTS_CACHE.filter(function(h){ return !filter || h.status === filter; });
+  var cards = visible.map(function(h){
+    var programLabel = h.program === "assured" ? "Assured — host keeps 60%" : "Direct — host keeps 80%";
+    return '<div class="v-card">' +
+      '<div class="v-body">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">' +
+          '<div style="font-weight:800;font-size:.95rem">'+esc(h.name)+'</div>' +
+          '<span class="sbadge '+(h.status==="active"?"sb-act":"sb-pend")+'">'+hostStatusLabel(h.status)+'</span>' +
+        '</div>' +
+        '<div style="font-size:.78rem;color:var(--ts);margin-bottom:8px">'+esc(h.city||"—")+' · '+esc(h.phone||"no phone")+'</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px">' +
+          '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">'+programLabel+'</span>' +
+          '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">'+h.commissionPct+'% commission</span>' +
+          '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">\u{1F697} '+h.carCount+' car'+(h.carCount!==1?'s':'')+'</span>' +
+        '</div>' +
+        '<button class="btn btn-y btn-sm" style="width:100%" onclick=\'openHostModal('+JSON.stringify(h)+')\'>View / Edit</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+  container.innerHTML = cards || '<div class="page-sub">No hosts yet. Click "+ Add Host" to add your first lead.</div>';
+}
+
+function renderCommissionCalculatorHtml(){
+  return '<div style="background:var(--w);border:1px solid var(--b);border-radius:14px;padding:16px;margin-bottom:6px">' +
+    '<div style="font-weight:800;font-size:.9rem;margin-bottom:10px">Commission Calculator</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
+      '<div><label class="lbl">Trip amount (₹)</label><input class="inp" type="number" id="cc-amount" value="3000" style="max-width:140px" oninput="renderCommissionResult()"></div>' +
+      '<div><label class="lbl">Program</label><select class="inp" id="cc-program" style="max-width:160px" onchange="renderCommissionResult()">' +
+        '<option value="direct">Direct (20%)</option><option value="assured">Assured (40%)</option></select></div>' +
+    '</div>' +
+    '<div id="cc-result" style="margin-top:12px;font-size:.82rem;line-height:1.7"></div>' +
+  '</div>';
+}
+
+function renderCommissionResult(){
+  var amountEl = document.getElementById("cc-amount");
+  if(!amountEl) return;
+  var amount = parseFloat(amountEl.value) || 0;
+  var program = document.getElementById("cc-program").value;
+  var commissionPct = program === "assured" ? 40 : 20;
+  var commission = amount * commissionPct / 100;
+  var hostShare = amount - commission;
+  var platformFee = 199;
+  var protectionMargin = 100;
+  var gatewayFee = Math.round(amount * 0.023);
+  var supportCost = 100;
+  var netRevenue = commission + platformFee + protectionMargin - gatewayFee - supportCost;
+  document.getElementById("cc-result").innerHTML =
+    '<div>Host keeps <b>'+inr(hostShare)+'</b> ('+(100-commissionPct)+'%)</div>' +
+    '<div>DriveDilSe commission: <b>'+inr(commission)+'</b> ('+commissionPct+'%)</div>' +
+    '<div>+ guest platform fee: '+inr(platformFee)+' · + trip-protection margin: ~'+inr(protectionMargin)+'</div>' +
+    '<div>− payment gateway (~2.3%): '+inr(gatewayFee)+' · − support/telematics: ~'+inr(supportCost)+'</div>' +
+    '<div style="font-weight:800;margin-top:4px;color:var(--yd)">Net to DriveDilSe: ~'+inr(Math.round(netRevenue))+'</div>';
+}
+
+function onHostProgramChange(){
+  var program = document.getElementById("hm-program").value;
+  document.getElementById("hm-commission").value = program === "assured" ? 40 : 20;
+}
+
+function openHostModal(h){
+  _hostModalId = h ? (h.id || h._id || "") : "";
+  _hostCarDocsOpenId = "";
+  document.getElementById("host-modal-title").textContent = h ? ("Edit Host — " + h.name) : "Add Host";
+  document.getElementById("hm-id").value = _hostModalId;
+  document.getElementById("hm-name").value = h ? (h.name||"") : "";
+  document.getElementById("hm-phone").value = h ? (h.phone||"") : "";
+  document.getElementById("hm-email").value = h ? (h.email||"") : "";
+  document.getElementById("hm-city").value = h ? (h.city||"") : "";
+  document.getElementById("hm-source").value = h ? (h.source||"") : "";
+  document.getElementById("hm-program").value = h ? (h.program||"direct") : "direct";
+  document.getElementById("hm-commission").value = h ? h.commissionPct : 20;
+  document.getElementById("hm-status").value = h ? (h.status||"lead") : "lead";
+  document.getElementById("hm-pan").value = h ? (h.pan||"") : "";
+  document.getElementById("hm-gstin").value = h ? (h.gstin||"") : "";
+  document.getElementById("hm-notes").value = h ? (h.notes||"") : "";
+  document.getElementById("hm-delete-btn").style.display = (h && h.status === "lead") ? "" : "none";
+  document.getElementById("hmc-name").value = "";
+  document.getElementById("hmc-category").value = "";
+  document.getElementById("hmc-reg").value = "";
+  document.getElementById("hmc-price").value = "";
+  document.getElementById("host-modal").classList.add("open");
+
+  var carsSection = document.getElementById("hm-cars-section");
+  if(_hostModalId){
+    carsSection.style.display = "";
+    document.getElementById("hm-cars-list").innerHTML = '<div class="page-sub">Loading cars…</div>';
+    adminFetch("/admin/hosts/"+_hostModalId+"/cars").then(function(cars){
+      _hostModalCars = cars;
+      renderHostCarsList();
+    }).catch(function(e){
+      document.getElementById("hm-cars-list").innerHTML = '<div class="page-sub">Failed to load cars: '+esc(e.message)+'</div>';
+    });
+  } else {
+    carsSection.style.display = "none";
+    _hostModalCars = [];
+  }
+}
+
+function closeHostModal(){ document.getElementById("host-modal").classList.remove("open"); _hostCarDocsOpenId = ""; }
+
+async function submitHostForm(){
+  var name = document.getElementById("hm-name").value.trim();
+  if(!name){ toast("Name is required.", "error"); return; }
+  var body = {
+    name: name,
+    phone: document.getElementById("hm-phone").value.trim(),
+    email: document.getElementById("hm-email").value.trim(),
+    city: document.getElementById("hm-city").value.trim(),
+    source: document.getElementById("hm-source").value.trim(),
+    program: document.getElementById("hm-program").value,
+    commissionPct: parseFloat(document.getElementById("hm-commission").value) || 0,
+    status: document.getElementById("hm-status").value,
+    pan: document.getElementById("hm-pan").value.trim(),
+    gstin: document.getElementById("hm-gstin").value.trim(),
+    notes: document.getElementById("hm-notes").value.trim(),
+  };
+  var btn = document.getElementById("hm-submit-btn");
+  btn.textContent = "Saving..."; btn.disabled = true;
+  try {
+    if(_hostModalId){
+      await adminFetch("/admin/hosts/"+_hostModalId, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    } else {
+      await adminFetch("/admin/hosts", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    }
+    toast(_hostModalId ? "Host updated." : "Host added.", "success");
+    closeHostModal();
+    navTo("hosts", document.querySelector('[data-tab="hosts"]'));
+  } catch(e){
+    toast("Failed: "+e.message, "error");
+  } finally {
+    btn.textContent = "Save Host"; btn.disabled = false;
+  }
+}
+
+async function deleteHostLead(){
+  if(!_hostModalId) return;
+  if(!confirm("Delete this lead? This can't be undone.")) return;
+  try {
+    await adminFetch("/admin/hosts/"+_hostModalId, { method:"DELETE" });
+    toast("Lead deleted.", "success");
+    closeHostModal();
+    navTo("hosts", document.querySelector('[data-tab="hosts"]'));
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+var HOST_DOC_TYPES = [{type:"rc",label:"RC"},{type:"insurance",label:"Insurance"},{type:"puc",label:"PUC"},{type:"fitness",label:"Fitness Cert"}];
+
+function renderHostCarsList(){
+  var list = document.getElementById("hm-cars-list");
+  if(!_hostModalCars.length){ list.innerHTML = '<div class="page-sub">No cars added yet.</div>'; return; }
+  list.innerHTML = _hostModalCars.map(function(car){
+    var docsOpen = _hostCarDocsOpenId === car.id;
+    var docsHtml = !docsOpen ? "" : '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">' +
+      HOST_DOC_TYPES.map(function(d){
+        var fieldMap = {rc:"rcDocUrl", insurance:"insuranceDocUrl", puc:"pucDocUrl", fitness:"fitnessDocUrl"};
+        var hasDoc = car[fieldMap[d.type]];
+        return '<div style="background:var(--wg);border:1px solid var(--b);border-radius:8px;padding:10px">' +
+          '<div style="font-weight:700;font-size:.78rem;margin-bottom:6px">'+d.label+(hasDoc?' <span style="color:#16a34a">&#10003;</span>':'')+'</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+            '<input type="file" id="hdoc-file-'+car.id+'-'+d.type+'" accept=".pdf,.jpg,.jpeg,.png,.webp" style="flex:1;min-width:120px;font-size:.75rem">' +
+            '<button class="btn btn-y btn-sm" onclick="uploadHostCarDoc(\''+car.id+'\',\''+d.type+'\')">Upload</button>' +
+            (hasDoc ? '<a class="btn btn-sm" style="background:#dbeafe;color:#1d4ed8;border:none;text-decoration:none" href="'+hasDoc+'" target="_blank" rel="noopener" download>⬇</a>' : '') +
+            (hasDoc ? '<button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:none" onclick="deleteHostCarDoc(\''+car.id+'\',\''+d.type+'\')">Remove</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join("") +
+    '</div>';
+
+    return '<div style="background:var(--w);border:1px solid var(--b);border-radius:10px;padding:12px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<div><div style="font-weight:700;font-size:.85rem">'+esc(car.name)+'</div>' +
+        '<div style="font-size:.72rem;color:var(--ts)">'+esc(car.category||"—")+' · '+esc(car.registrationNumber||"no reg #")+'</div></div>' +
+        '<select class="inp" style="max-width:140px" onchange="updateHostCarStatus(\''+car.id+'\',this.value)">' +
+          ['draft','pending_docs','verified','active','paused','delisted'].map(function(s){
+            return '<option value="'+s+'"'+(car.status===s?' selected':'')+'>'+hostCarStatusLabel(s)+'</option>';
+          }).join("") +
+        '</select>' +
+      '</div>' +
+      '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="toggleHostCarDocs(\''+car.id+'\')">'+(docsOpen?"Hide Documents":"Documents")+'</button>' +
+      docsHtml +
+    '</div>';
+  }).join("");
+}
+
+function toggleHostCarDocs(carId){
+  _hostCarDocsOpenId = _hostCarDocsOpenId === carId ? "" : carId;
+  renderHostCarsList();
+}
+
+async function updateHostCarStatus(carId, status){
+  try {
+    var updated = await adminFetch("/admin/hosts/cars/"+carId, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({status:status}) });
+    _hostModalCars = _hostModalCars.map(function(c){ return c.id===carId ? updated : c; });
+    toast("Car status updated.", "success");
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+async function addHostCar(){
+  var name = document.getElementById("hmc-name").value.trim();
+  if(!name){ toast("Car name is required.", "error"); return; }
+  var body = {
+    name: name,
+    category: document.getElementById("hmc-category").value.trim(),
+    registrationNumber: document.getElementById("hmc-reg").value.trim(),
+    plateType: document.getElementById("hmc-plate").value,
+    pricePerDay: parseFloat(document.getElementById("hmc-price").value) || null,
+  };
+  try {
+    var created = await adminFetch("/admin/hosts/"+_hostModalId+"/cars", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    _hostModalCars.push(created);
+    renderHostCarsList();
+    document.getElementById("hmc-name").value = "";
+    document.getElementById("hmc-category").value = "";
+    document.getElementById("hmc-reg").value = "";
+    document.getElementById("hmc-price").value = "";
+    toast("Car added.", "success");
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+async function uploadHostCarDoc(carId, docType){
+  var input = document.getElementById("hdoc-file-"+carId+"-"+docType);
+  if(!input || !input.files || !input.files[0]){ toast("Select a file first.", "error"); return; }
+  var form = new FormData();
+  form.append("file", input.files[0]);
+  form.append("docType", docType);
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId+"/docs", { method:"POST", body:form });
+    toast("Document uploaded.", "success");
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+  } catch(e){ toast("Upload failed: "+e.message, "error"); }
+}
+
+async function deleteHostCarDoc(carId, docType){
+  if(!confirm("Remove this document?")) return;
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId+"/docs", { method:"DELETE", headers:{"Content-Type":"application/json"}, body:JSON.stringify({docType:docType}) });
+    toast("Document removed.", "success");
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+function renderHostRoadmap(){
+  var container = document.getElementById("host-roadmap-container");
+  var phases = [
+    {key:"setup", label:"Weeks 1–2: Set Up"},
+    {key:"trust_stack", label:"Phase 1 (Days 1–30): Build the Trust Stack"},
+    {key:"direct_launch", label:"Phase 2a (Weeks 5–6): Launch DriveDilSe Direct"},
+    {key:"reliability", label:"Phase 2b (Weeks 7–8): Make Direct Reliable"},
+    {key:"cabs_travel", label:"Phase 3 (Days 61–90): Cabs and Travel"},
+  ];
+  container.innerHTML = phases.map(function(p){
+    var items = HOSTS_ROADMAP_CACHE.filter(function(r){ return r.phase === p.key; }).sort(function(a,b){ return a.sortOrder-b.sortOrder; });
+    var doneCount = items.filter(function(i){ return i.done; }).length;
+    return '<div style="margin-bottom:16px">' +
+      '<div style="font-weight:700;font-size:.85rem;margin-bottom:6px">'+p.label+' <span style="color:var(--ts);font-weight:400">('+doneCount+'/'+items.length+')</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:4px">' +
+        items.map(function(i){
+          return '<label style="display:flex;align-items:flex-start;gap:8px;font-size:.8rem;cursor:pointer;'+(i.done?'opacity:.55;text-decoration:line-through':'')+'">' +
+            '<input type="checkbox" '+(i.done?'checked':'')+' style="margin-top:2px" onchange="toggleRoadmapItem(\''+i.id+'\',this.checked)">' +
+            '<span>'+esc(i.item)+'</span>' +
+          '</label>';
+        }).join("") +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+async function toggleRoadmapItem(id, done){
+  try {
+    await adminFetch("/admin/hosts/roadmap/"+id, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({done:done}) });
+    HOSTS_ROADMAP_CACHE = HOSTS_ROADMAP_CACHE.map(function(i){ return i.id===id ? Object.assign({},i,{done:done}) : i; });
+    renderHostRoadmap();
+  } catch(e){ toast("Failed: "+e.message, "error"); }
 }
 
 // ── Document expiry warnings (RC/Insurance/PUC/Fitness) ────────────────────

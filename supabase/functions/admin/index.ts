@@ -79,6 +79,41 @@ function mapCar(c: Record<string, unknown>, pauses: Record<string, unknown>[] = 
   };
 }
 
+function mapHost(h: Record<string, unknown>, carCount: number) {
+  return {
+    id: h.id, name: h.name, phone: h.phone ?? null, email: h.email ?? null, city: h.city ?? null,
+    program: h.program, commissionPct: h.commission_pct, status: h.status,
+    source: h.source ?? null, pan: h.pan ?? null, gstin: h.gstin ?? null,
+    reliabilityScore: h.reliability_score ?? 100, notes: h.notes ?? "",
+    carCount, createdAt: h.created_at, updatedAt: h.updated_at,
+  };
+}
+
+async function mapHostCar(c: Record<string, unknown>) {
+  const [rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl] = await Promise.all(
+    ["rc_doc_url", "insurance_doc_url", "puc_doc_url", "fitness_doc_url"].map(async (col) => {
+      const path = c[col] as string | null;
+      if (!path) return null;
+      const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
+      return data?.signedUrl ?? null;
+    }),
+  );
+  return {
+    id: c.id, hostId: c.host_id, name: c.name, category: c.category ?? null,
+    fuel: c.fuel, seats: c.seats, transmission: c.transmission, pricePerDay: c.price_per_day ?? null,
+    registrationNumber: c.registration_number ?? null, plateType: c.plate_type ?? null,
+    rcExpiry: c.rc_expiry ?? null, insuranceExpiry: c.insurance_expiry ?? null,
+    pucExpiry: c.puc_expiry ?? null, fitnessExpiry: c.fitness_expiry ?? null,
+    rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl,
+    gpsFitted: c.gps_fitted ?? false, status: c.status,
+    createdAt: c.created_at, updatedAt: c.updated_at,
+  };
+}
+
+function mapRoadmapItem(r: Record<string, unknown>) {
+  return { id: r.id, phase: r.phase, sortOrder: r.sort_order, item: r.item, done: r.done ?? false, doneAt: r.done_at ?? null };
+}
+
 function mapCoupon(c: Record<string, unknown>) {
   return {
     _id: c.id, id: c.id, code: c.code, title: c.title,
@@ -1722,6 +1757,213 @@ Deno.serve(async (req) => {
       const { error } = await sb.from("employees").delete().eq("id", empEditMatch[1]);
       if (error) throw error;
       return json({ success: true });
+    }
+
+    // ================= Host marketplace (Phase A, internal only) =================
+    // Every route below is admin-only (not fleet) — this is deliberately a
+    // stricter gate than most of the admin panel, since nothing here should be
+    // visible to anyone but the site owner until it's ready to go public.
+
+    // GET /hosts/metrics — Section 9 "what we track every week", computed from
+    // what we actually have today. Anything needing real host bookings is
+    // reported as null + a label rather than faked as zero.
+    if (req.method === "GET" && path === "/hosts/metrics") {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const [{ data: hostRows }, { data: carRows }] = await Promise.all([
+        sb.from("hosts").select("status, program"),
+        sb.from("host_cars").select("status"),
+      ]);
+      const hosts = (hostRows ?? []) as Record<string, unknown>[];
+      const cars = (carRows ?? []) as Record<string, unknown>[];
+      const countBy = (rows: Record<string, unknown>[], key: string) => {
+        const out: Record<string, number> = {};
+        for (const r of rows) {
+          const v = String(r[key] ?? "unknown");
+          out[v] = (out[v] ?? 0) + 1;
+        }
+        return out;
+      };
+      return json({
+        totalHosts: hosts.length,
+        totalHostCars: cars.length,
+        hostsByStatus: countBy(hosts, "status"),
+        hostsByProgram: countBy(hosts, "program"),
+        hostCarsByStatus: countBy(cars, "status"),
+        activeDirectHosts: hosts.filter((h) => h.program === "direct" && h.status === "active").length,
+        notYetTracked: [
+          "hostCaughtCancellationRate", "strandedGuests", "repeatGuestRate",
+          "travelAddOnAttachRate", "outstationCabTrips",
+        ],
+      });
+    }
+
+    // GET /hosts/roadmap — the seeded 90-day checklist, grouped by phase
+    if (req.method === "GET" && path === "/hosts/roadmap") {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const { data, error } = await sb.from("host_roadmap_checklist")
+        .select("*").order("phase", { ascending: true }).order("sort_order", { ascending: true });
+      if (error) throw error;
+      return json((data ?? []).map((r) => mapRoadmapItem(r as Record<string, unknown>)));
+    }
+
+    // PUT /hosts/roadmap/:id — tick/untick a checklist item
+    const roadmapItemMatch = path.match(/^\/hosts\/roadmap\/([^/]+)$/);
+    if (req.method === "PUT" && roadmapItemMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const { done } = await req.json() as { done: boolean };
+      const { data, error } = await sb.from("host_roadmap_checklist")
+        .update({ done: !!done, done_at: done ? new Date().toISOString() : null })
+        .eq("id", roadmapItemMatch[1]).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Checklist item not found" }, 404);
+      return json(mapRoadmapItem(data as Record<string, unknown>));
+    }
+
+    // POST /hosts/cars/:id/docs — upload a compliance document for a host's car
+    const hostCarDocMatch = path.match(/^\/hosts\/cars\/([^/]+)\/docs$/);
+    if (req.method === "POST" && hostCarDocMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostCarId = hostCarDocMatch[1];
+      const fd = await req.formData();
+      const file = fd.get("file") as File | null;
+      const docType = (fd.get("docType") as string || "").toLowerCase();
+      const VALID_DOC_TYPES: Record<string, string> = {
+        rc: "rc_doc_url", insurance: "insurance_doc_url",
+        puc: "puc_doc_url", fitness: "fitness_doc_url",
+      };
+      if (!file) return json({ error: "file required" }, 400);
+      if (!VALID_DOC_TYPES[docType]) return json({ error: "docType must be rc, insurance, puc, or fitness" }, 400);
+
+      const ALLOWED = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
+      if (!ALLOWED.has(file.type)) return json({ error: "Only PDF, JPEG, PNG, or WEBP accepted" }, 400);
+      if (file.size > 10 * 1024 * 1024) return json({ error: "File must be smaller than 10 MB" }, 400);
+
+      const ext = file.type.includes("pdf") ? "pdf" : file.type.includes("png") ? "png" : "jpg";
+      const storagePath = `${hostCarId}/${docType}.${ext}`;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
+      if (upErr) throw upErr;
+      await sb.from("host_cars").update({ [VALID_DOC_TYPES[docType]]: storagePath, updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      return json({ success: true, docType });
+    }
+
+    // DELETE /hosts/cars/:id/docs — remove a compliance document
+    if (req.method === "DELETE" && hostCarDocMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const { docType } = await req.json() as { docType: string };
+      const VALID_DOC_COLS: Record<string, string> = {
+        rc: "rc_doc_url", insurance: "insurance_doc_url",
+        puc: "puc_doc_url", fitness: "fitness_doc_url",
+      };
+      if (!VALID_DOC_COLS[docType]) return json({ error: "Invalid docType" }, 400);
+      await sb.from("host_cars").update({ [VALID_DOC_COLS[docType]]: null, updated_at: new Date().toISOString() }).eq("id", hostCarDocMatch[1]);
+      return json({ success: true });
+    }
+
+    // PUT /hosts/cars/:id — update a host's car
+    const hostCarEditMatch = path.match(/^\/hosts\/cars\/([^/]+)$/);
+    if (req.method === "PUT" && hostCarEditMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const body = await req.json() as Record<string, unknown>;
+      const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const fields: [string, string][] = [
+        ["name", "name"], ["category", "category"], ["fuel", "fuel"], ["seats", "seats"],
+        ["transmission", "transmission"], ["pricePerDay", "price_per_day"],
+        ["registrationNumber", "registration_number"], ["plateType", "plate_type"],
+        ["rcExpiry", "rc_expiry"], ["insuranceExpiry", "insurance_expiry"],
+        ["pucExpiry", "puc_expiry"], ["fitnessExpiry", "fitness_expiry"],
+        ["gpsFitted", "gps_fitted"], ["status", "status"],
+      ];
+      for (const [k, col] of fields) if (body[k] !== undefined) upd[col] = body[k];
+      const { data, error } = await sb.from("host_cars").update(upd).eq("id", hostCarEditMatch[1]).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Host car not found" }, 404);
+      return json(await mapHostCar(data as Record<string, unknown>));
+    }
+
+    // GET /hosts/:id/cars, POST /hosts/:id/cars
+    const hostCarsMatch = path.match(/^\/hosts\/([^/]+)\/cars$/);
+    if (hostCarsMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostId = hostCarsMatch[1];
+      if (req.method === "GET") {
+        const { data, error } = await sb.from("host_cars").select("*").eq("host_id", hostId).order("created_at", { ascending: false });
+        if (error) throw error;
+        return json(await Promise.all((data ?? []).map((c) => mapHostCar(c as Record<string, unknown>))));
+      }
+      if (req.method === "POST") {
+        const body = await req.json() as Record<string, unknown>;
+        if (!body.name) return json({ error: "name is required" }, 400);
+        const { data, error } = await sb.from("host_cars").insert({
+          host_id: hostId, name: body.name, category: body.category ?? null,
+          fuel: body.fuel ?? "Petrol", seats: body.seats ?? 5, transmission: body.transmission ?? "Manual",
+          price_per_day: body.pricePerDay ?? null, registration_number: body.registrationNumber ?? null,
+          plate_type: body.plateType ?? null,
+        }).select("*").maybeSingle();
+        if (error) throw error;
+        return json(await mapHostCar(data as Record<string, unknown>), 201);
+      }
+    }
+
+    // GET /hosts, POST /hosts
+    if (path === "/hosts") {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      if (req.method === "GET") {
+        const { data: hostRows, error } = await sb.from("hosts").select("*").order("created_at", { ascending: false });
+        if (error) throw error;
+        const { data: carRows } = await sb.from("host_cars").select("host_id");
+        const carCounts: Record<string, number> = {};
+        for (const c of (carRows ?? []) as Record<string, unknown>[]) {
+          const hid = c.host_id as string;
+          carCounts[hid] = (carCounts[hid] ?? 0) + 1;
+        }
+        return json((hostRows ?? []).map((h) => mapHost(h as Record<string, unknown>, carCounts[(h as Record<string, unknown>).id as string] ?? 0)));
+      }
+      if (req.method === "POST") {
+        const body = await req.json() as Record<string, unknown>;
+        if (!body.name) return json({ error: "name is required" }, 400);
+        const program = body.program === "assured" ? "assured" : "direct";
+        const { data, error } = await sb.from("hosts").insert({
+          name: body.name, phone: body.phone ?? null, email: body.email ?? null, city: body.city ?? null,
+          program, commission_pct: body.commissionPct ?? (program === "assured" ? 40 : 20),
+          source: body.source ?? null, notes: body.notes ?? null,
+        }).select("*").maybeSingle();
+        if (error) throw error;
+        return json(mapHost(data as Record<string, unknown>, 0), 201);
+      }
+    }
+
+    // PUT /hosts/:id, DELETE /hosts/:id
+    const hostEditMatch = path.match(/^\/hosts\/([^/]+)$/);
+    if (hostEditMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostId = hostEditMatch[1];
+      if (req.method === "PUT") {
+        const body = await req.json() as Record<string, unknown>;
+        const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        const fields: [string, string][] = [
+          ["name", "name"], ["phone", "phone"], ["email", "email"], ["city", "city"],
+          ["program", "program"], ["commissionPct", "commission_pct"], ["status", "status"],
+          ["source", "source"], ["pan", "pan"], ["gstin", "gstin"],
+          ["reliabilityScore", "reliability_score"], ["notes", "notes"],
+        ];
+        for (const [k, col] of fields) if (body[k] !== undefined) upd[col] = body[k];
+        const { data, error } = await sb.from("hosts").update(upd).eq("id", hostId).select("*").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Host not found" }, 404);
+        const { count } = await sb.from("host_cars").select("*", { count: "exact", head: true }).eq("host_id", hostId);
+        return json(mapHost(data as Record<string, unknown>, count ?? 0));
+      }
+      if (req.method === "DELETE") {
+        // Safety rail: only a still-unqualified lead can be deleted outright.
+        const { data: existing } = await sb.from("hosts").select("status").eq("id", hostId).maybeSingle();
+        if (!existing) return json({ error: "Host not found" }, 404);
+        if ((existing as Record<string, unknown>).status !== "lead")
+          return json({ error: "Only a host still at 'lead' status can be deleted. Set status to delisted instead." }, 400);
+        const { error } = await sb.from("hosts").delete().eq("id", hostId);
+        if (error) throw error;
+        return json({ success: true });
+      }
     }
 
     return json({ error: "Not found" }, 404);

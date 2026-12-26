@@ -1157,27 +1157,53 @@ footer{background:linear-gradient(135deg,#fffde8 0%,#fffbe0 50%,#fff8d0 100%) !i
 <body>
 
 <!-- ======== APP LAUNCH INTRO (native app build only — web visitors never see this) ======== -->
-<div id="app-intro" style="position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at 50% 40%,#2a2010,#15110a 70%);align-items:center;justify-content:center;flex-direction:column;overflow:hidden">
-  <div class="app-intro-glow"></div>
-  <img src="assets/logo.png" alt="DriveDilSe" class="app-intro-logo">
-  <div class="app-intro-tagline">Your car. <span style="color:#f5c518">Your way.</span></div>
-  <div class="app-intro-line"></div>
+<div id="app-intro">
+  <div class="app-intro-vignette"></div>
+  <div class="app-intro-sheen"></div>
+  <div class="app-intro-content">
+    <div class="app-intro-icon-wrap">
+      <div class="app-intro-ring"></div>
+      <img src="assets/logo-icon.png" alt="" class="app-intro-icon">
+    </div>
+    <div class="app-intro-wordmark">Drive<span>DilSe</span></div>
+    <div class="app-intro-tagline">
+      <span class="w">Your</span> <span class="w">car.</span> <span class="w gold">Your</span> <span class="w gold">way.</span>
+    </div>
+    <div class="app-intro-line"><i></i></div>
+  </div>
 </div>
 <style>
-#app-intro{display:none}
+#app-intro{display:none;position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at 50% 35%,#231a0c 0%,#120d06 55%,#0a0704 100%);align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
 #app-intro.show{display:flex}
-.app-intro-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,24,.35),transparent 70%);opacity:0;animation:appIntroGlow 2.4s ease forwards}
-.app-intro-logo{height:72px;opacity:0;transform:scale(.75) translateY(10px);animation:appIntroLogo 1s cubic-bezier(.22,1,.36,1) .15s forwards;position:relative}
-.app-intro-tagline{margin-top:18px;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:1.3rem;color:#fff;opacity:0;transform:translateY(10px);animation:appIntroTagline .7s ease .95s forwards}
-.app-intro-line{margin-top:22px;height:2px;width:0;background:linear-gradient(90deg,transparent,#f5c518,transparent);animation:appIntroLine .8s ease 1.3s forwards}
-#app-intro.hide{animation:appIntroOut .5s ease forwards}
-@keyframes appIntroGlow{0%{opacity:0;transform:scale(.8)}60%{opacity:1}100%{opacity:.6;transform:scale(1.05)}}
-@keyframes appIntroLogo{0%{opacity:0;transform:scale(.75) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
-@keyframes appIntroTagline{to{opacity:1;transform:translateY(0)}}
-@keyframes appIntroLine{to{width:180px}}
-@keyframes appIntroOut{to{opacity:0}}
+.app-intro-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.app-intro-sheen{position:absolute;top:0;bottom:0;width:60%;left:-70%;background:linear-gradient(100deg,transparent 30%,rgba(245,197,24,.18) 50%,transparent 70%);transform:skewX(-18deg);animation:appIntroSheen 1.1s ease .05s forwards}
+@keyframes appIntroSheen{to{left:130%}}
+.app-intro-content{position:relative;display:flex;flex-direction:column;align-items:center}
+.app-intro-icon-wrap{position:relative;width:88px;height:88px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.app-intro-ring{position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(245,197,24,.35);opacity:0;animation:appIntroRing 2.4s ease .55s infinite}
+@keyframes appIntroRing{0%{opacity:0;transform:scale(.8)}30%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+.app-intro-icon{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 22px rgba(245,197,24,.45));opacity:0;transform:scale(.6) rotate(-8deg);animation:appIntroIcon .85s cubic-bezier(.34,1.56,.64,1) .1s forwards}
+@keyframes appIntroIcon{to{opacity:1;transform:scale(1) rotate(0)}}
+.app-intro-wordmark{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:1.9rem;color:#fff;letter-spacing:-.5px;clip-path:inset(0 100% 0 0);opacity:0;animation:appIntroWordmark .7s cubic-bezier(.65,0,.35,1) .62s forwards}
+.app-intro-wordmark span{color:#f5c518}
+@keyframes appIntroWordmark{0%{clip-path:inset(0 100% 0 0);opacity:0}1%{opacity:1}100%{clip-path:inset(0 0 0 0);opacity:1}}
+.app-intro-tagline{margin-top:10px;font-size:1rem;color:#d8cdb4;letter-spacing:.3px}
+.app-intro-tagline .w{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(6px);animation:appIntroWord .5s ease forwards}
+.app-intro-tagline .w.gold{color:#f5c518;font-weight:700}
+.app-intro-tagline .w:nth-child(1){animation-delay:1.05s}
+.app-intro-tagline .w:nth-child(2){animation-delay:1.14s}
+.app-intro-tagline .w:nth-child(3){animation-delay:1.28s}
+.app-intro-tagline .w:nth-child(4){animation-delay:1.37s}
+@keyframes appIntroWord{to{opacity:1;filter:blur(0);transform:translateY(0)}}
+.app-intro-line{margin-top:20px;width:0;height:1px;background:linear-gradient(90deg,transparent,#f5c518,transparent);position:relative;animation:appIntroLine .7s ease 1.6s forwards}
+.app-intro-line i{position:absolute;top:-2px;left:50%;width:4px;height:4px;background:#f5c518;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 8px 2px rgba(245,197,24,.8);opacity:0;animation:appIntroDot .4s ease 2.25s forwards}
+@keyframes appIntroLine{to{width:150px}}
+@keyframes appIntroDot{to{opacity:1}}
+#app-intro.hide{animation:appIntroOut .6s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes appIntroOut{0%{opacity:1;filter:blur(0);transform:scale(1)}100%{opacity:0;filter:blur(6px);transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){
-  .app-intro-glow,.app-intro-logo,.app-intro-tagline,.app-intro-line{animation:none !important;opacity:1 !important;transform:none !important;width:180px !important}
+  .app-intro-sheen,.app-intro-ring{display:none}
+  .app-intro-icon,.app-intro-wordmark,.app-intro-tagline .w,.app-intro-line,.app-intro-line i{animation:none !important;opacity:1 !important;filter:none !important;transform:none !important;clip-path:none !important;width:150px !important}
 }
 </style>
 <script>
@@ -1189,13 +1215,13 @@ footer{background:linear-gradient(135deg,#fffde8 0%,#fffbe0 50%,#fff8d0 100%) !i
     el.classList.add('show');
     document.documentElement.style.overflow = 'hidden';
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var holdMs = reduced ? 300 : 2100;
+    var holdMs = reduced ? 300 : 2300;
     setTimeout(function(){
       el.classList.add('hide');
       setTimeout(function(){
         el.style.display = 'none';
         document.documentElement.style.overflow = '';
-      }, reduced ? 0 : 520);
+      }, reduced ? 0 : 620);
     }, holdMs);
   }catch(e){}
 })();

@@ -401,6 +401,7 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .unavail-notice a{color:#b91c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
 .car-rating-badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--t);font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .car-cat{font-size:.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--yd);background:#fffbe6;border:1px solid rgba(201,160,16,.25);padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px}
+.assured-badge{font-size:.6rem;font-weight:700;letter-spacing:.5px;color:#15803d;background:#dcfce7;border:1px solid rgba(21,128,61,.25);padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px;margin-left:6px}
 .carousel-arrow{position:absolute;top:90px;width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid var(--b);box-shadow:0 4px 16px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;color:var(--t);z-index:5;transition:background .2s,border-color .2s}
 .carousel-arrow:hover{background:var(--y);border-color:var(--yd)}
 .carousel-arrow.left{left:-21px}
@@ -4480,6 +4481,7 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
       '</div>' +
       '<div style="padding:16px 18px 18px">' +
         '<div class="car-cat">' + car.cat + '</div>' +
+        '<span class="assured-badge" title="DriveDilSe-owned &amp; operated — full-service support, cleaning and GPS included">✓ Assured</span>' +
         '<div style="font-size:.98rem;font-weight:800;margin-bottom:4px">' + car.name + '</div>' +
         '<div style="font-size:.86rem;color:var(--yd);font-weight:700;margin-bottom:2px">' + inr(Math.round(car.rate/24)) + '/hr</div>' +
         '<div style="font-size:.66rem;color:var(--ts);margin-bottom:10px">incl. GST</div>' +

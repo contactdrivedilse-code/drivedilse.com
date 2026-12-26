@@ -2453,6 +2453,22 @@ window.addEventListener('scroll',function(){
   </div>
 </div>
 
+<div class="modal-bg" id="assured-info-modal" onclick="if(event.target===this)closeModal('assured-info-modal')">
+  <div class="modal" style="max-width:420px;width:calc(100vw - 32px)">
+    <button class="modal-close" onclick="closeModal('assured-info-modal')">&times;</button>
+    <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.2rem;font-weight:900;margin-bottom:10px">✓ What does "Assured" mean?</div>
+    <div style="font-size:.86rem;color:var(--t);line-height:1.65">
+      This car is owned and run directly by DriveDilSe — not by an independent host. That means:
+    </div>
+    <ul style="font-size:.84rem;color:var(--t);line-height:1.7;margin:12px 0 0;padding-left:20px">
+      <li>Parking, cleaning and servicing are handled by our own team</li>
+      <li>Every car carries GPS tracking and is inspected regularly</li>
+      <li>Delivery, support and replacement-car backup are run by DriveDilSe end to end</li>
+    </ul>
+    <div style="font-size:.78rem;color:var(--ts);margin-top:14px">You're always protected on DriveDilSe — this badge just tells you who's directly behind the car.</div>
+  </div>
+</div>
+
 <!-- ══════════ CAR DETAIL ══════════ -->
 <div id="pg-detail" class="page">
   <header class="hdr">
@@ -4481,7 +4497,9 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
       '</div>' +
       '<div style="padding:16px 18px 18px">' +
         '<div class="car-cat">' + car.cat + '</div>' +
-        '<span class="assured-badge" title="DriveDilSe-owned &amp; operated — full-service support, cleaning and GPS included">✓ Assured</span>' +
+        '<span class="assured-badge">✓ Assured' +
+          '<button type="button" onclick="event.stopPropagation();openModal(\'assured-info-modal\')" aria-label="What does Assured mean?" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border-radius:50%;background:#15803d;color:#fff;font-size:.58rem;font-weight:800;font-style:normal;line-height:1;border:none;cursor:pointer;padding:0;vertical-align:middle">i</button>' +
+        '</span>' +
         '<div style="font-size:.98rem;font-weight:800;margin-bottom:4px">' + car.name + '</div>' +
         '<div style="font-size:.86rem;color:var(--yd);font-weight:700;margin-bottom:2px">' + inr(Math.round(car.rate/24)) + '/hr</div>' +
         '<div style="font-size:.66rem;color:var(--ts);margin-bottom:10px">incl. GST</div>' +

@@ -401,7 +401,8 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .unavail-notice a{color:#b91c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
 .car-rating-badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--t);font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .car-cat{font-size:.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--yd);background:#fffbe6;border:1px solid rgba(201,160,16,.25);padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px}
-.assured-badge{font-size:.6rem;font-weight:700;letter-spacing:.5px;color:#15803d;background:#dcfce7;border:1px solid rgba(21,128,61,.25);padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px;margin-left:6px}
+.assured-badge{font-size:.6rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fff;background:var(--t);border:1px solid var(--t);padding:3px 9px 3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;margin-bottom:8px;margin-left:6px;vertical-align:top}
+.assured-badge .ab-check{color:var(--y);font-size:.68rem;line-height:1;font-style:normal}
 .carousel-arrow{position:absolute;top:90px;width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid var(--b);box-shadow:0 4px 16px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;color:var(--t);z-index:5;transition:background .2s,border-color .2s}
 .carousel-arrow:hover{background:var(--y);border-color:var(--yd)}
 .carousel-arrow.left{left:-21px}
@@ -2456,7 +2457,7 @@ window.addEventListener('scroll',function(){
 <div class="modal-bg" id="assured-info-modal" onclick="if(event.target===this)closeModal('assured-info-modal')">
   <div class="modal" style="max-width:420px;width:calc(100vw - 32px)">
     <button class="modal-close" onclick="closeModal('assured-info-modal')">&times;</button>
-    <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.2rem;font-weight:900;margin-bottom:10px">✓ What does "Assured" mean?</div>
+    <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.2rem;font-weight:900;margin-bottom:10px"><span style="color:var(--yd)">✓</span> What does "Assured" mean?</div>
     <div style="font-size:.86rem;color:var(--t);line-height:1.65">
       This car is run directly by DriveDilSe under our own operation — not by an independent host. That means:
     </div>
@@ -4497,8 +4498,8 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
       '</div>' +
       '<div style="padding:16px 18px 18px">' +
         '<div class="car-cat">' + car.cat + '</div>' +
-        '<span class="assured-badge">✓ Assured' +
-          '<button type="button" onclick="event.stopPropagation();openModal(\'assured-info-modal\')" aria-label="What does Assured mean?" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border-radius:50%;background:#15803d;color:#fff;font-size:.58rem;font-weight:800;font-style:normal;line-height:1;border:none;cursor:pointer;padding:0;vertical-align:middle">i</button>' +
+        '<span class="assured-badge"><span class="ab-check">✓</span> Assured' +
+          '<button type="button" onclick="event.stopPropagation();openModal(\'assured-info-modal\')" aria-label="What does Assured mean?" style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;font-size:.54rem;font-weight:700;font-style:normal;line-height:1;cursor:pointer;padding:0">i</button>' +
         '</span>' +
         '<div style="font-size:.98rem;font-weight:800;margin-bottom:4px">' + car.name + '</div>' +
         '<div style="font-size:.86rem;color:var(--yd);font-weight:700;margin-bottom:2px">' + inr(Math.round(car.rate/24)) + '/hr</div>' +

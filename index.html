@@ -1156,6 +1156,50 @@ footer{background:linear-gradient(135deg,#fffde8 0%,#fffbe0 50%,#fff8d0 100%) !i
 </head>
 <body>
 
+<!-- ======== APP LAUNCH INTRO (native app build only — web visitors never see this) ======== -->
+<div id="app-intro" style="position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at 50% 40%,#2a2010,#15110a 70%);align-items:center;justify-content:center;flex-direction:column;overflow:hidden">
+  <div class="app-intro-glow"></div>
+  <img src="assets/logo.png" alt="DriveDilSe" class="app-intro-logo">
+  <div class="app-intro-tagline">Your car. <span style="color:#f5c518">Your way.</span></div>
+  <div class="app-intro-line"></div>
+</div>
+<style>
+#app-intro{display:none}
+#app-intro.show{display:flex}
+.app-intro-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,24,.35),transparent 70%);opacity:0;animation:appIntroGlow 2.4s ease forwards}
+.app-intro-logo{height:72px;opacity:0;transform:scale(.75) translateY(10px);animation:appIntroLogo 1s cubic-bezier(.22,1,.36,1) .15s forwards;position:relative}
+.app-intro-tagline{margin-top:18px;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:1.3rem;color:#fff;opacity:0;transform:translateY(10px);animation:appIntroTagline .7s ease .95s forwards}
+.app-intro-line{margin-top:22px;height:2px;width:0;background:linear-gradient(90deg,transparent,#f5c518,transparent);animation:appIntroLine .8s ease 1.3s forwards}
+#app-intro.hide{animation:appIntroOut .5s ease forwards}
+@keyframes appIntroGlow{0%{opacity:0;transform:scale(.8)}60%{opacity:1}100%{opacity:.6;transform:scale(1.05)}}
+@keyframes appIntroLogo{0%{opacity:0;transform:scale(.75) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes appIntroTagline{to{opacity:1;transform:translateY(0)}}
+@keyframes appIntroLine{to{width:180px}}
+@keyframes appIntroOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .app-intro-glow,.app-intro-logo,.app-intro-tagline,.app-intro-line{animation:none !important;opacity:1 !important;transform:none !important;width:180px !important}
+}
+</style>
+<script>
+(function(){
+  try{
+    var isApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if(!isApp) return;
+    var el = document.getElementById('app-intro');
+    el.classList.add('show');
+    document.documentElement.style.overflow = 'hidden';
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var holdMs = reduced ? 300 : 2100;
+    setTimeout(function(){
+      el.classList.add('hide');
+      setTimeout(function(){
+        el.style.display = 'none';
+        document.documentElement.style.overflow = '';
+      }, reduced ? 0 : 520);
+    }, holdMs);
+  }catch(e){}
+})();
+</script>
 <!-- ======== MAINTENANCE SCREEN ======== -->
 <div id="maintenance-screen">
   <div class="maint-icon">🔧</div>

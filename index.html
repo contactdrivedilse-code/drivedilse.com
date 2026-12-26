@@ -121,7 +121,7 @@ html{scroll-behavior:smooth}
 body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-font-smoothing:antialiased}
 
 /* ---- UTILITIES ---- */
-.pill{font-size:.67rem;color:var(--ts);background:var(--wg);border:1px solid var(--b);padding:4px 10px;border-radius:20px;display:inline-block}
+.pill{font-size:.67rem;color:var(--ts);background:var(--wg);border:1px solid var(--b);padding:4px 10px;border-radius:4px;display:inline-block}
 .card{background:var(--w);border:1px solid var(--b);border-radius:18px;box-shadow:0 4px 24px rgba(0,0,0,.06)}
 .inp{width:100%;background:var(--ow);border:1.5px solid var(--b);border-radius:10px;color:var(--t);font-family:'Inter',sans-serif;font-size:.9rem;padding:12px 14px;box-sizing:border-box;outline:none;transition:border-color .2s,background .2s}
 .inp:focus{border-color:var(--yd);background:#fff}
@@ -297,15 +297,15 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .fleet-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
 .fcat{font-family:'Inter',sans-serif;font-size:.8rem;font-weight:700;padding:9px 22px;border-radius:20px;border:1.5px solid var(--b);background:var(--w);color:#666;cursor:pointer;transition:all .2s}
 .fcat.on,.fcat:hover{background:var(--y);border-color:var(--yd);color:var(--t);box-shadow:0 4px 12px rgba(245,197,24,.25)}
-.car-card{background:var(--w);border:1px solid var(--b);border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.06);overflow:hidden;transition:transform .3s cubic-bezier(.2,.6,.3,1),box-shadow .3s;flex:0 0 290px;scroll-snap-align:start;display:flex;flex-direction:column}
+.car-card{background:var(--w);border:1px solid var(--b);border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.06);overflow:hidden;transition:transform .3s cubic-bezier(.2,.6,.3,1),box-shadow .3s;flex:0 0 290px;scroll-snap-align:start;display:flex;flex-direction:column}
 .car-card-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
 .car-card:hover{transform:translateY(-8px) scale(1.01);box-shadow:0 20px 48px rgba(0,0,0,.13)}
 .car-img{height:190px;display:flex;align-items:center;justify-content:center;font-size:4.5rem;position:relative;background:linear-gradient(135deg,#f8f8f8 0%,#ede9db 100%);overflow:hidden}
 .car-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.04) 100%)}
-.avail-tag{position:absolute;top:12px;right:12px;background:#dcfce7;color:#15803d;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.unavail-tag{position:absolute;top:12px;right:12px;background:#b91c1c;color:#fff;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(185,28,28,.35)}
-.hold-tag{position:absolute;top:12px;right:12px;background:#f59e0b;color:#fff;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(245,158,11,.35)}
-.hold-btn{width:100%;padding:14px;border-radius:12px;border:1.5px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:700;font-size:.82rem;cursor:default;text-align:center}
+.avail-tag{position:absolute;top:12px;right:12px;background:#dcfce7;color:#15803d;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.unavail-tag{position:absolute;top:12px;right:12px;background:#b91c1c;color:#fff;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:4px;box-shadow:0 2px 8px rgba(185,28,28,.35)}
+.hold-tag{position:absolute;top:12px;right:12px;background:#f59e0b;color:#fff;font-size:.62rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:4px;box-shadow:0 2px 8px rgba(245,158,11,.35)}
+.hold-btn{width:100%;padding:14px;border-radius:6px;border:1.5px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:700;font-size:.82rem;cursor:default;text-align:center}
 
 /* ── TWO-PATH CHOICE SECTION (homepage) ── */
 .dual-path-sec{padding:56px 48px 60px;background:#fff}
@@ -397,11 +397,11 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
   .lease-why-grid{grid-template-columns:1fr}
 }
 .car-card.unavailable .car-img{filter:grayscale(40%) brightness(.92)}
-.unavail-btn{width:100%;padding:14px;border-radius:12px;border:1.5px solid #e5e7eb;background:#f3f4f6;color:#9ca3af;font-weight:700;font-size:.88rem;cursor:default;text-align:center}
+.unavail-btn{width:100%;padding:14px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f3f4f6;color:#9ca3af;font-weight:700;font-size:.88rem;cursor:default;text-align:center}
 .unavail-notice{background:#fee2e2;border:1.5px solid #fca5a5;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:.8rem;color:#b91c1c;font-weight:600;display:flex;align-items:flex-start;gap:8px}
 .unavail-notice a{color:#b91c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
-.car-rating-badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--t);font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.car-cat,.assured-badge{font-size:.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:8px;vertical-align:top}
+.car-rating-badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--t);font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.car-cat,.assured-badge{font-size:.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:4px;margin-bottom:8px;vertical-align:top}
 .car-cat{color:var(--yd);background:#fffbe6;border:1px solid rgba(201,160,16,.25);display:inline-block}
 .assured-badge{color:var(--t);background:#f4f1e8;border:1px solid rgba(22,22,22,.16);display:inline-flex;align-items:center;gap:5px;margin-left:6px}
 .assured-badge .ab-check{color:var(--yd);font-size:.68rem;line-height:1;font-style:normal}
@@ -4487,7 +4487,7 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
     var btnTxt = searched ? "Book This Car →" : "View & Book →";
     var hasPhoto = !!car.imageUrl;
     var bookBtn = (!searched || avail)
-      ? '<button class="btn btn-y btn-lg" style="margin-top:auto" onclick="openCar(this.dataset.id)" data-id="' + car.id + '">' + btnTxt + '</button>'
+      ? '<button class="btn btn-y btn-lg" style="margin-top:auto;border-radius:6px" onclick="openCar(this.dataset.id)" data-id="' + car.id + '">' + btnTxt + '</button>'
       : isOnHold
         ? '<div style="margin-top:auto">' +
             '<div class="hold-btn">🔒 On Hold — check back in ~' + (car.holdMinutesLeft || 10) + ' min</div>' +
@@ -4505,7 +4505,7 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
       '<div class="car-card-body">' +
         '<div class="car-cat">' + car.cat + '</div>' +
         '<span class="assured-badge"><span class="ab-check">✓</span> Assured' +
-          '<button type="button" onclick="event.stopPropagation();openModal(\'assured-info-modal\')" aria-label="What does Assured mean?" style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:transparent;border:1px solid rgba(22,22,22,.4);color:var(--t);font-size:.54rem;font-weight:700;font-style:normal;line-height:1;cursor:pointer;padding:0">i</button>' +
+          '<button type="button" onclick="event.stopPropagation();openModal(\'assured-info-modal\')" aria-label="What does Assured mean?" style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:3px;background:transparent;border:1px solid rgba(22,22,22,.4);color:var(--t);font-size:.54rem;font-weight:700;font-style:normal;line-height:1;cursor:pointer;padding:0">i</button>' +
         '</span>' +
         '<div style="font-size:.98rem;font-weight:800;margin-bottom:4px">' + car.name + '</div>' +
         '<div style="font-size:.86rem;color:var(--yd);font-weight:700;margin-bottom:2px">' + inr(Math.round(car.rate/24)) + '/hr</div>' +
@@ -4515,7 +4515,7 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
           '<span class="pill">⛽ ' + car.fuel + '</span>' +
           '<span class="pill">💺 ' + car.seats + ' Seats</span>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;background:var(--ow);border:1px solid var(--b);border-radius:10px;padding:8px 10px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;background:var(--ow);border:1px solid var(--b);border-radius:6px;padding:8px 10px">' +
           '<span style="font-size:.74rem;font-weight:700;color:var(--t)">🚚 Doorstep Delivery</span>' +
           '<label style="position:relative;display:inline-block;width:36px;height:20px;flex-shrink:0;cursor:pointer">' +
             '<input type="checkbox" class="card-delivery-toggle" onchange="onCardDeliveryToggle(this.checked)" style="opacity:0;width:0;height:0">' +

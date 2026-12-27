@@ -195,7 +195,8 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 
 /* Program choice cards */
 .host-program-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;margin-top:22px}
-.host-program-card{padding:26px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.host-program-card{padding:26px;text-align:left;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.host-program-photo{width:calc(100% + 52px);margin:-26px -26px 16px;height:150px;object-fit:cover;display:block}
 .host-program-badge{display:inline-block;align-self:flex-start;font-size:.66rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--yd);background:rgba(245,197,24,.12);border:1px solid rgba(201,160,16,.3);padding:4px 11px;border-radius:20px;margin-bottom:10px}
 .host-program-title{font-family:'Montserrat',sans-serif;font-weight:900;font-size:1.2rem;color:var(--t);margin-bottom:6px}
 .host-program-split{font-size:.9rem;color:var(--ts);margin-bottom:14px}
@@ -2638,6 +2639,7 @@ window.addEventListener('scroll',function(){
       </div>
       <div class="host-program-grid">
         <div class="card host-program-card">
+          <img class="host-program-photo" src="/assets/host-assured.jpg" alt="DriveDilSe team member handing over car keys to a guest" loading="lazy">
           <div class="host-program-badge">Hands-off</div>
           <div class="host-program-title">Assured Program</div>
           <div class="host-program-split">You keep <b>60%</b> of every rental</div>
@@ -2649,6 +2651,7 @@ window.addEventListener('scroll',function(){
           <button class="btn btn-y btn-md" style="width:100%" onclick="hostChooseProgram('assured')">Choose Assured</button>
         </div>
         <div class="card host-program-card">
+          <img class="host-program-photo" src="/assets/host-direct.jpg" alt="Car owner handing over keys directly to a guest at home" loading="lazy">
           <div class="host-program-badge">You're in control</div>
           <div class="host-program-title">Direct Program</div>
           <div class="host-program-split">You keep <b>80%</b> of every rental</div>

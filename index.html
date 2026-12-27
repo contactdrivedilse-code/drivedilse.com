@@ -190,19 +190,39 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 @keyframes pageFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* ---- HOST & EARN ---- */
-.host-wrap{max-width:460px;margin:0 auto;padding:40px 24px 80px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
-.host-landing-hero{display:flex;flex-direction:column;align-items:center;gap:6px}
-.host-landing-emoji{font-size:2.6rem;margin-bottom:6px}
-.host-landing-hero h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:1.9rem;line-height:1.2;letter-spacing:-.5px;color:var(--t)}
-.host-landing-hero h1 .gold{color:var(--yd)}
-.host-landing-hero p{color:var(--ts);font-size:.9rem;line-height:1.6;max-width:380px}
-.host-landing-card{width:100%;padding:20px 22px;display:flex;flex-direction:column;gap:10px;text-align:left}
-.host-landing-point{font-size:.86rem;color:var(--t);font-weight:600}
-.host-know-more{font-size:.82rem;color:var(--yd);font-weight:700;text-decoration:none}
-.host-know-more:hover{text-decoration:underline}
-.host-whatsapp-fallback{font-size:.78rem;color:var(--ts)}
-.host-whatsapp-fallback a{color:var(--yd);font-weight:700;text-decoration:none}
+.host-wrap{max-width:1100px;margin:0 auto;padding:40px 24px 80px;display:flex;flex-direction:column;gap:18px;align-items:center}
 .host-screen{width:100%;display:flex;flex-direction:column;gap:16px;align-items:center}
+.host-step-shell,#host-step-6{max-width:460px;text-align:center}
+
+/* Landing — premium two-column hero */
+.host-landing-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:54px;align-items:center;width:100%;text-align:left}
+.host-eyebrow{font-size:.68rem;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--yd);background:rgba(245,197,24,.12);border:1px solid rgba(201,160,16,.3);display:inline-block;padding:6px 14px;border-radius:20px;margin-bottom:16px}
+.host-landing-copy h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:2.5rem;line-height:1.15;letter-spacing:-1px;color:var(--t);margin-bottom:16px}
+.host-landing-copy h1 .gold{color:var(--yd)}
+.host-landing-copy>p{color:var(--ts);font-size:1rem;line-height:1.7;max-width:460px;margin-bottom:30px}
+.host-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-bottom:30px}
+.host-feature-icon{color:var(--yd)}
+.host-cta-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:14px}
+.host-know-more{font-size:.84rem;color:var(--yd);font-weight:700;text-decoration:none}
+.host-know-more:hover{text-decoration:underline}
+.host-whatsapp-fallback{font-size:.82rem;color:var(--ts)}
+.host-whatsapp-fallback a{color:var(--yd);font-weight:700;text-decoration:none}
+
+/* Landing — car "stage" visual */
+.host-stage{position:relative;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a2a2a,#111 70%);min-height:420px;display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.host-stage-glow{position:absolute;top:18%;left:50%;width:340px;height:340px;transform:translateX(-50%);background:radial-gradient(circle,rgba(245,197,24,.3) 0%,transparent 70%);pointer-events:none;animation:heroFloat 6s ease-in-out infinite}
+.host-stage-img{position:relative;z-index:1;width:84%;max-width:380px;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));animation:heroFloat 6s ease-in-out infinite}
+.host-stage-fallback-icon{position:relative;z-index:1;width:140px;height:140px;color:rgba(245,197,24,.55);animation:heroFloat 6s ease-in-out infinite}
+.host-stage-badge{position:absolute;left:20px;bottom:20px;z-index:2;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.76rem;font-weight:700;padding:9px 16px;border-radius:30px}
+@media(max-width:900px){
+  .host-landing-grid{grid-template-columns:1fr;text-align:center}
+  .host-landing-copy>p{margin-left:auto;margin-right:auto}
+  .host-feature-grid{grid-template-columns:1fr;text-align:left}
+  .host-cta-row{justify-content:center}
+  .host-stage{min-height:260px;order:-1}
+}
+
+/* Wizard shell (steps 1–6) */
 .host-ring-wrap{position:relative;width:150px;height:150px;margin:6px auto}
 .host-ring{width:100%;height:100%;transform:rotate(-90deg)}
 .host-ring-bg{fill:none;stroke:var(--b);stroke-width:9}
@@ -222,8 +242,15 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-consent-row a{color:var(--yd)}
 .host-nav-row{display:flex;gap:10px;width:100%}
 .host-nav-row .btn{flex:1}
-.host-whatsnext-item{font-size:.86rem;color:var(--t);line-height:1.6;padding:9px 0;border-bottom:1px dashed var(--b)}
-.host-whatsnext-item:last-child{border-bottom:none}
+
+/* "What happens next" timeline */
+.host-whatsnext-list{display:flex;flex-direction:column;width:100%}
+.host-whatsnext-row{display:flex;gap:14px;align-items:flex-start;position:relative;padding-bottom:24px}
+.host-whatsnext-row:last-child{padding-bottom:0}
+.host-whatsnext-row:not(:last-child)::after{content:'';position:absolute;left:19px;top:40px;bottom:0;width:2px;background:var(--b)}
+.host-whatsnext-num{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--y),var(--yd));display:flex;align-items:center;justify-content:center;font-family:'Montserrat',sans-serif;font-weight:900;font-size:.9rem;color:var(--t);flex-shrink:0;box-shadow:0 4px 14px rgba(245,197,24,.3)}
+.host-whatsnext-title{font-weight:800;font-size:.9rem;color:var(--t)}
+.host-whatsnext-desc{font-size:.8rem;color:var(--ts);margin-top:2px;line-height:1.5}
 
 /* ---- TYPOGRAPHY ---- */
 .tag{font-size:.65rem;font-weight:700;letter-spacing:3.5px;text-transform:uppercase;color:var(--yd);margin-bottom:10px}
@@ -2516,21 +2543,46 @@ window.addEventListener('scroll',function(){
   <div class="host-wrap">
 
     <!-- Landing -->
-    <div id="host-step-0" class="host-screen">
-      <div class="host-landing-hero">
-        <div class="host-landing-emoji">🚗💰</div>
-        <h1>Own a Car?<br><span class="gold">Host it on DriveDilSe!</span></h1>
-        <p>Turn your parked car into a revenue stream. You keep full ownership and control — we bring the guests, handle payments, and pay you your share after every booking.</p>
+    <div id="host-step-0" class="host-screen host-landing">
+      <div class="host-landing-grid">
+        <div class="host-landing-copy">
+          <div class="host-eyebrow" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) both">Partner With DriveDilSe</div>
+          <h1 style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .08s both">Own a Car?<br><span class="gold">Host It on DriveDilSe.</span></h1>
+          <p style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .16s both">Turn your parked car into a revenue stream. You keep full ownership and control — we bring the guests, handle payments, and pay out your share after every booking.</p>
+
+          <div class="host-feature-grid" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .24s both">
+            <div class="hero-feature-item">
+              <div class="hero-feature-icon host-feature-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg></div>
+              <div><div class="hero-feature-title">Commission-only</div><div class="hero-feature-desc">No listing or signup fees, ever</div></div>
+            </div>
+            <div class="hero-feature-item">
+              <div class="hero-feature-icon host-feature-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"></path></svg></div>
+              <div><div class="hero-feature-title">You stay in control</div><div class="hero-feature-desc">Your insurance, your car, your terms</div></div>
+            </div>
+            <div class="hero-feature-item">
+              <div class="hero-feature-icon host-feature-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg></div>
+              <div><div class="hero-feature-title">Personally verified</div><div class="hero-feature-desc">Our team reviews every listing</div></div>
+            </div>
+            <div class="hero-feature-item">
+              <div class="hero-feature-icon host-feature-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 16 14"></polyline></svg></div>
+              <div><div class="hero-feature-title">5-minute signup</div><div class="hero-feature-desc">We'll call you to finish the rest</div></div>
+            </div>
+          </div>
+
+          <div class="host-cta-row" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .32s both">
+            <button class="btn btn-y btn-lg" onclick="hostGoToStep(1)" style="width:auto;padding:15px 36px">Start Earning</button>
+            <a class="host-know-more" href="/policy#host" target="_blank">Read the Host &amp; Guest Marketplace terms →</a>
+          </div>
+          <div class="host-whatsapp-fallback" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .38s both">Prefer to talk first? <a href="https://wa.me/917709209765?text=Hi%2C+I%27m+interested+in+listing+my+self-drive+car+as+a+Host+on+DriveDilSe" target="_blank">WhatsApp us instead</a></div>
+        </div>
+
+        <div class="host-stage" style="animation:heroFadeUp .7s cubic-bezier(.2,.8,.2,1) .2s both">
+          <div class="host-stage-glow"></div>
+          <img id="host-stage-car-img" class="host-stage-img" alt="" style="display:none">
+          <svg id="host-stage-fallback" class="host-stage-fallback-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38l4-13a5 5 0 0 1 4.8-3.5h30.4A5 5 0 0 1 52 25l4 13"></path><rect x="6" y="38" width="52" height="12" rx="4"></rect><circle cx="18" cy="50" r="4"></circle><circle cx="46" cy="50" r="4"></circle><path d="M12 30h40"></path></svg>
+          <div class="host-stage-badge">Commission-only · Zero listing fees</div>
+        </div>
       </div>
-      <div class="card host-landing-card">
-        <div class="host-landing-point">✅ Commission-only — no listing fees</div>
-        <div class="host-landing-point">✅ You keep your own insurance &amp; control over your car</div>
-        <div class="host-landing-point">✅ Our team personally verifies every listing</div>
-        <div class="host-landing-point">✅ List in under 5 minutes</div>
-      </div>
-      <button class="btn btn-y btn-lg" onclick="hostGoToStep(1)">Start Earning</button>
-      <a class="host-know-more" href="/policy#host" target="_blank">Read the Host &amp; Guest Marketplace terms →</a>
-      <div class="host-whatsapp-fallback">Prefer to talk first? <a href="https://wa.me/917709209765?text=Hi%2C+I%27m+interested+in+listing+my+self-drive+car+as+a+Host+on+DriveDilSe" target="_blank">WhatsApp us instead</a></div>
     </div>
 
     <!-- Steps 1–5 share this shell: progress ring + card + nav -->
@@ -2588,8 +2640,8 @@ window.addEventListener('scroll',function(){
         <div class="host-panel-title">Upload Registration Certificate (RC)</div>
         <div class="host-panel-sub">We need your RC to confirm the vehicle and ownership details before your car goes live.</div>
         <div class="host-tips">
-          <div>☀️ Use natural light for a crisp, readable photo</div>
-          <div>🪪 Capture the RC's full front side</div>
+          <div>Use natural light for a crisp, readable photo</div>
+          <div>Capture the RC's full front side</div>
         </div>
         <input type="file" id="host-rc-file" accept="image/*,.pdf" style="margin-top:12px">
         <a class="host-skip-link" onclick="hostSkipRc()">Skip for now — I'll send it on WhatsApp</a>
@@ -2634,11 +2686,26 @@ window.addEventListener('scroll',function(){
         <div class="host-ring-label">6/6<br>Steps Completed</div>
       </div>
       <div class="card host-panel">
-        <div class="host-panel-title">🎉 You're on the list!</div>
-        <div class="host-whatsnext-item"><b>1. Fill in Your Details</b> — done, just now.</div>
-        <div class="host-whatsnext-item"><b>2. Our Team Calls You</b> — within 24 hours, to understand your car and answer questions.</div>
-        <div class="host-whatsnext-item"><b>3. We Verify Your Documents</b> — RC, insurance and PUC checked.</div>
-        <div class="host-whatsnext-item"><b>4. You're Live!</b> — your car starts earning on DriveDilSe.</div>
+        <div class="host-panel-title">You're on the list</div>
+        <div class="host-panel-sub">Here's what happens next.</div>
+        <div class="host-whatsnext-list">
+          <div class="host-whatsnext-row">
+            <div class="host-whatsnext-num">01</div>
+            <div><div class="host-whatsnext-title">Fill in Your Details</div><div class="host-whatsnext-desc">Done, just now.</div></div>
+          </div>
+          <div class="host-whatsnext-row">
+            <div class="host-whatsnext-num">02</div>
+            <div><div class="host-whatsnext-title">Our Team Calls You</div><div class="host-whatsnext-desc">Within 24 hours, to understand your car and answer questions.</div></div>
+          </div>
+          <div class="host-whatsnext-row">
+            <div class="host-whatsnext-num">03</div>
+            <div><div class="host-whatsnext-title">We Verify Your Documents</div><div class="host-whatsnext-desc">RC, insurance and PUC checked.</div></div>
+          </div>
+          <div class="host-whatsnext-row">
+            <div class="host-whatsnext-num">04</div>
+            <div><div class="host-whatsnext-title">You're Live</div><div class="host-whatsnext-desc">Your car starts earning on DriveDilSe.</div></div>
+          </div>
+        </div>
       </div>
       <button class="btn btn-y btn-lg" onclick="goHome()">Back to Home</button>
     </div>
@@ -7867,8 +7934,24 @@ function showHost(){
   document.getElementById("host-car-transmission").value = "Manual";
   document.getElementById("host-consent-docs").checked = false;
   document.getElementById("host-consent-terms").checked = false;
+  hostSetStageImage();
   hostGoToStep(0);
   showPage("pg-host");
+}
+
+function hostSetStageImage(){
+  var img = document.getElementById("host-stage-car-img");
+  var fallback = document.getElementById("host-stage-fallback");
+  var pick = (FLEET || []).find(function(c){ return c.active && c.imageUrl; });
+  if(pick){
+    img.src = pick.imageUrl;
+    img.alt = pick.name || "DriveDilSe car";
+    img.style.display = "block";
+    fallback.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fallback.style.display = "block";
+  }
 }
 
 function hostHideErr(){ document.getElementById("host-err").style.display = "none"; }

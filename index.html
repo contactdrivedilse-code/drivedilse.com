@@ -2712,10 +2712,7 @@ window.addEventListener('scroll',function(){
             <option value="Automatic">Automatic</option>
           </select>
         </div>
-        <div style="display:flex;gap:10px">
-          <input class="inp" id="host-car-seats" placeholder="Seats" type="number" min="2" max="10" value="5">
-          <input class="inp" id="host-car-price" placeholder="Your asking ₹/day" type="number" min="0">
-        </div>
+        <input class="inp" id="host-car-seats" placeholder="Seats" type="number" min="2" max="10" value="5">
       </div>
 
       <!-- Step 3: RC Upload -->
@@ -8026,7 +8023,7 @@ function hostChooseProgram(program){
 function showHost(){
   hostData = { hostId: null, hostCarId: null, program: null };
   document.getElementById("host-program-summary").textContent = "";
-  ["host-name","host-phone","host-email","host-city","host-car-name","host-car-price",
+  ["host-name","host-phone","host-email","host-city","host-car-name",
    "host-rc-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.value = "";
   });
@@ -8114,7 +8111,6 @@ async function hostContinue(){
           fuel: document.getElementById("host-car-fuel").value,
           transmission: document.getElementById("host-car-transmission").value,
           seats: Number(document.getElementById("host-car-seats").value) || undefined,
-          pricePerDay: Number(document.getElementById("host-car-price").value) || undefined,
         }),
       });
       hostData.hostId = resp.hostId; hostData.hostCarId = resp.hostCarId;

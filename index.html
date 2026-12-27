@@ -218,6 +218,7 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-feat-title{font-size:.9rem;font-weight:800;color:#fff;margin-bottom:2px}
 .host-feat-desc{font-size:.74rem;color:rgba(255,255,255,.68);line-height:1.45}
 .host-cta-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:14px}
+.host-start-btn{width:auto;padding:15px 36px}
 .host-know-more{font-size:.84rem;color:var(--y);font-weight:700;text-decoration:none}
 .host-know-more:hover{text-decoration:underline}
 .host-whatsapp-fallback{font-size:.82rem;color:rgba(255,255,255,.7)}
@@ -228,9 +229,23 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 @keyframes hostOrbDrift3{0%{transform:translate(0,0) scale(1)}40%{transform:translate(-35px,45px) scale(.85)}75%{transform:translate(25px,-25px) scale(1.12)}100%{transform:translate(0,0) scale(1)}}
 @keyframes hostSparkRise{0%{transform:translateY(0) scale(.5);opacity:0}12%{opacity:1}88%{opacity:.5}100%{transform:translateY(-480px) scale(1);opacity:0}}
 @media(max-width:900px){
-  .host-hero{min-height:unset}
-  .host-hero-content{padding:28px 24px;margin:12px;max-width:none}
-  .host-feature-grid{grid-template-columns:1fr}
+  .host-hero{min-height:unset;padding:14px}
+  .host-hero-content{padding:28px 24px;margin:10px;max-width:none}
+  .host-feature-grid{grid-template-columns:1fr;gap:14px}
+}
+@media(max-width:480px){
+  .host-hero{padding:8px}
+  .host-hero-content{padding:22px 18px;margin:6px;border-radius:18px}
+  .host-eyebrow{font-size:.6rem;padding:5px 11px;margin-bottom:12px}
+  .host-hero-content h1{font-size:1.6rem;line-height:1.22;margin-bottom:12px}
+  .host-hero-content>p{font-size:.88rem;line-height:1.55;margin-bottom:20px}
+  .host-feature-grid{gap:12px;margin-bottom:22px}
+  .host-feat-icon{width:36px;height:36px;border-radius:9px}
+  .host-feat-icon svg{width:16px;height:16px}
+  .host-feat-title{font-size:.84rem}
+  .host-feat-desc{font-size:.72rem}
+  .host-cta-row{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .host-start-btn{width:100%;padding:15px 20px}
 }
 
 /* Wizard shell (steps 1–6) */
@@ -2595,7 +2610,7 @@ window.addEventListener('scroll',function(){
           </div>
 
           <div class="host-cta-row" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .42s both">
-            <button class="btn btn-y btn-lg" onclick="hostGoToStep(1)" style="width:auto;padding:15px 36px">Start Earning</button>
+            <button class="btn btn-y btn-lg host-start-btn" onclick="hostGoToStep(1)">Start Earning</button>
             <a class="host-know-more" href="/policy#host" target="_blank">Read the Host &amp; Guest Marketplace terms →</a>
           </div>
           <div class="host-whatsapp-fallback" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .5s both">Prefer to talk first? <a href="https://wa.me/917709209765?text=Hi%2C+I%27m+interested+in+listing+my+self-drive+car+as+a+Host+on+DriveDilSe" target="_blank">WhatsApp us instead</a></div>

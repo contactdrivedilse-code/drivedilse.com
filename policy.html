@@ -46,45 +46,26 @@ body{font-family:'Inter',sans-serif;color:var(--t);background:var(--ow);line-hei
 .policy-meta-dot{width:6px;height:6px;border-radius:50%;background:var(--y)}
 
 /* ---- LAYOUT ---- */
-.policy-wrap{max-width:1100px;margin:0 auto;padding:56px 48px;display:grid;grid-template-columns:240px 1fr;gap:48px;align-items:start}
-@media(max-width:860px){.policy-wrap{grid-template-columns:1fr;padding:32px 20px}}
-@media(max-width:600px){.policy-hero{padding:48px 20px 36px}.policy-hero h1{font-size:2rem}}
-@media(max-width:600px){.hdr{padding:0 20px;height:64px}.nav-links{gap:4px}}
+.policy-wrap{max-width:800px;margin:0 auto;padding:56px 48px}
+@media(max-width:600px){.policy-wrap{padding:32px 20px}.policy-hero{padding:48px 20px 36px}.policy-hero h1{font-size:2rem}.hdr{padding:0 20px;height:64px}.nav-links{gap:4px}}
 
-/* ---- SIDEBAR TOC ---- */
-.toc{position:sticky;top:90px;background:var(--w);border:1px solid var(--b);border-radius:18px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
-.toc-title{font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ts);margin-bottom:14px}
-.toc a{display:block;font-size:.82rem;color:var(--ts);text-decoration:none;padding:6px 10px;border-radius:8px;font-weight:500;transition:color .15s,background .15s;margin-bottom:2px}
-.toc a:hover{color:var(--yd);background:rgba(245,197,24,.1)}
-.toc a.active{color:var(--yd);background:rgba(245,197,24,.12);font-weight:700}
-@media(max-width:860px){.toc{position:relative;top:0}}
+/* ---- POLICY DOCUMENT ---- */
+.policy-doc{background:var(--w);border:1px solid var(--b);border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.05);padding:36px 44px}
+@media(max-width:600px){.policy-doc{padding:26px 22px}}
 
-/* ---- POLICY CONTENT ---- */
-.policy-content{display:flex;flex-direction:column;gap:40px}
-.policy-section{background:var(--w);border:1px solid var(--b);border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.05);transition:box-shadow .3s}
-.policy-section:hover{box-shadow:0 8px 36px rgba(200,160,0,.12)}
-.ps-header{background:linear-gradient(135deg,#fffde8,#fff9d0);border-bottom:1px solid var(--b);padding:22px 28px;display:flex;align-items:center;gap:14px}
-.ps-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--y),var(--yd));display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;box-shadow:0 4px 14px rgba(245,197,24,.4)}
-.ps-title{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;color:var(--t)}
-.ps-body{padding:28px}
-
-/* Typography inside sections */
-.ps-body h3{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--t);margin:22px 0 8px}
-.ps-body h3:first-child{margin-top:0}
-.ps-body p{font-size:.9rem;color:#4a3a1a;line-height:1.75;margin-bottom:12px}
-.ps-body p:last-child{margin-bottom:0}
-.ps-body ul,.ps-body ol{padding-left:20px;margin-bottom:14px}
-.ps-body li{font-size:.875rem;color:#4a3a1a;line-height:1.7;margin-bottom:4px}
-.ps-body strong{font-weight:700;color:var(--t)}
+/* Typography inside the document */
+.policy-doc h2{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:900;color:var(--t);margin:30px 0 10px}
+.policy-doc h2:first-child{margin-top:0}
+.policy-doc p{font-size:.9rem;color:#4a3a1a;line-height:1.75;margin-bottom:12px}
+.policy-doc p:last-child{margin-bottom:0}
+.policy-doc ul,.policy-doc ol{padding-left:20px;margin-bottom:14px}
+.policy-doc li{font-size:.875rem;color:#4a3a1a;line-height:1.7;margin-bottom:4px}
+.policy-doc strong{font-weight:700;color:var(--t)}
 .highlight-box{background:linear-gradient(135deg,#fffde8,#fff9d0);border:1px solid rgba(245,197,24,.4);border-radius:12px;padding:16px 20px;margin:16px 0}
 .highlight-box p{margin:0;font-size:.875rem}
 .warn-box{background:#fffbe6;border:1px solid rgba(245,197,24,.5);border-left:4px solid var(--yd);border-radius:0 10px 10px 0;padding:14px 18px;margin:14px 0}
 .warn-box p{margin:0;font-size:.85rem;color:var(--t)}
-.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.7rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
-.tag-ok{background:#dcfce7;color:#15803d}
-.tag-no{background:#fee2e2;color:#b91c1c}
-.tag-info{background:rgba(245,197,24,.2);color:var(--yd)}
-.divider{border:none;border-top:1px solid var(--b);margin:20px 0}
+.divider{border:none;border-top:1px solid var(--b);margin:24px 0}
 
 /* ---- FOOTER ---- */
 footer{background:linear-gradient(135deg,#fffde8,#fffbe0,#fff8d0);border-top:1.5px solid rgba(201,160,16,.3);padding:36px 48px;box-shadow:0 -4px 24px rgba(200,160,0,.07)}
@@ -129,439 +110,118 @@ footer{background:linear-gradient(135deg,#fffde8,#fffbe0,#fff8d0);border-top:1.5
 
 <!-- BODY -->
 <div class="policy-wrap">
+  <div class="policy-doc">
 
-  <!-- TABLE OF CONTENTS -->
-  <aside class="toc" id="toc">
-    <div class="toc-title">On This Page</div>
-    <a href="#sec-agreement">1. Lease Agreement</a>
-    <a href="#sec-booking">2. Booking Policy</a>
-    <a href="#sec-usage">3. Vehicle Usage</a>
-    <a href="#sec-deposit">4. Security Deposit</a>
-    <a href="#sec-damage">5. Damage &amp; Accident</a>
-    <a href="#sec-traffic">6. Traffic Violations</a>
-    <a href="#sec-insurance">7. Insurance</a>
-    <a href="#sec-kyc">8. KYC &amp; Verification</a>
-    <a href="#sec-cancellation">9. Cancellation &amp; Refund</a>
-    <a href="#sec-privacy">10. Privacy Policy</a>
-    <a href="#sec-liability">11. Liability &amp; Indemnity</a>
-    <a href="#sec-governing">12. Governing Law</a>
-  </aside>
+    <h2>Lease Agreement</h2>
+    <p>This booking confirmation is an electronic record under the <strong>Information Technology Act, 2000</strong> and complies with the <strong>Motor Vehicles Act, 1988 (Section 51)</strong>; it is generated digitally and needs no physical signature. By confirming a booking on DriveDilSe ("Platform"), you (the "Guest") enter into a lease agreement with DriveDilSe for the specified vehicle for the Booking Period.</p>
+    <div class="highlight-box">
+      <p><strong>This is a lease — not a transfer of ownership.</strong> Every vehicle currently listed on the Platform is run directly by DriveDilSe under its own operation. Legal title to the vehicle remains with its registered owner at all times, and DriveDilSe enters into this agreement as the vehicle's operator. The Guest holds the vehicle as trustee during the Booking Period.</p>
+    </div>
+    <p>"Primary Guest" means the person who created the booking and completed KYC. A "Co-Driver" is any additional registered driver added via the Platform. The "Permitted Territory" is anywhere in India. The "Designated Location" is the pickup/drop address on your booking confirmation.</p>
 
-  <!-- SECTIONS -->
-  <div class="policy-content">
-
-    <!-- 1. LEASE AGREEMENT -->
-    <div class="policy-section" id="sec-agreement">
-      <div class="ps-header">
-        <div class="ps-icon">&#128196;</div>
-        <div class="ps-title">1. Lease Agreement for Self-Drive</div>
-      </div>
-      <div class="ps-body">
-        <p>This document is an electronic record under the <strong>Information Technology Act, 2000</strong> and complies with provisions of the <strong>Motor Vehicles Act, 1988 (Section 51)</strong> which recognises leasing of vehicles for personal use. This agreement is generated digitally and does not require a physical signature.</p>
-        <p>By confirming a booking on DriveDilSe ("Platform"), the Guest (you) enters into a lease agreement with DriveDilSe ("Lessor") for the specified vehicle for the duration of the Booking Period.</p>
-        <div class="highlight-box">
-          <p><strong>This is a lease — not a transfer of ownership.</strong> Every vehicle currently listed on the Platform is run directly by DriveDilSe under its own operation. Legal title to the vehicle remains with its registered owner at all times, and DriveDilSe enters into this agreement as the vehicle's operator. The Guest holds the vehicle as trustee during the Booking Period.</p>
-        </div>
-        <h3>Key Definitions</h3>
-        <ul>
-          <li><strong>Booking Period</strong> — from the confirmed start date/time to the confirmed end date/time.</li>
-          <li><strong>Primary Guest</strong> — the person who created the booking and completed KYC verification.</li>
-          <li><strong>Co-Driver</strong> — an additional registered driver added to the booking via the Platform.</li>
-          <li><strong>Permitted Territory</strong> — anywhere within the territory of India.</li>
-          <li><strong>Designated Location</strong> — the pickup/drop address specified in the booking confirmation.</li>
-        </ul>
-      </div>
+    <hr class="divider">
+    <h2>Booking, Delivery &amp; Return</h2>
+    <p>A booking is confirmed only once the Booking Fee and Security Deposit are paid in full through the Platform; the Booking Period begins on the Booking Start Date whether or not the Guest takes delivery. The Primary Guest or a registered Co-Driver must be present in person at delivery with an original valid driving licence, a recent photograph and address proof (Aadhaar, Voter ID or Passport), and must inspect the vehicle before accepting it, reporting any pre-existing damage immediately — after acceptance, its condition is the Guest's responsibility.</p>
+    <p>Extensions must be requested and confirmed through the Platform before the Booking End Date; unauthorised extra use attracts late-return penalties. The vehicle must be returned to the Designated Location, on time, with all documentation, keys and in-vehicle devices, in the condition it was delivered in (normal wear and tear excepted).</p>
+    <div class="warn-box">
+      <p>Returning the vehicle anywhere other than the Designated Location incurs transportation costs charged to the Guest.</p>
     </div>
 
-    <!-- 2. BOOKING POLICY -->
-    <div class="policy-section" id="sec-booking">
-      <div class="ps-header">
-        <div class="ps-icon">&#128197;</div>
-        <div class="ps-title">2. Booking Policy</div>
-      </div>
-      <div class="ps-body">
-        <h3>Booking Confirmation</h3>
-        <p>A booking is confirmed only upon full payment of the Booking Fee and Security Deposit through the Platform. The Booking Period commences on the Booking Start Date irrespective of whether the Guest takes delivery.</p>
+    <hr class="divider">
+    <h2>Vehicle Usage</h2>
+    <p>The vehicle may be driven anywhere in the Permitted Territory, only by the Primary Guest or a verified, registered Co-Driver, in compliance with all applicable traffic laws and the Motor Vehicles Act, 1988.</p>
+    <p>It is a <strong>material breach</strong> of this agreement — voiding insurance coverage and making the Guest solely liable for all resulting costs — to: use the vehicle commercially (carrying passengers or goods for hire), give driving lessons, let anyone other than the Primary Guest or a registered Co-Driver drive it, race or take it off-road, tow another vehicle or trailer, carry hazardous, combustible or overweight goods, carry animals, drive outside the Permitted Territory, drive under the influence of alcohol or drugs, use a mobile phone while driving, smoke or consume alcohol inside the vehicle, exceed its rated passenger capacity, jump-start it without prior written consent, or tamper with its tracking or safety devices.</p>
+    <p>Throughout the Booking Period, the Guest must keep the vehicle clean and in good condition, maintain a valid driving licence and notify DriveDilSe immediately if it is suspended or revoked, keep the vehicle locked when parked, not modify or repair it without written consent, keep it free of any liens or encumbrances, and keep all original Vehicle Documentation inside it at all times.</p>
 
-        <h3>Delivery of Vehicle</h3>
-        <p>The Primary Guest or registered Co-Driver must be present in person to receive the vehicle and must produce:</p>
-        <ul>
-          <li>Original valid driving licence</li>
-          <li>Recent passport-size photograph</li>
-          <li>Additional address proof (Aadhaar, Voter ID, or valid Passport)</li>
-        </ul>
-        <p>The Guest must inspect the vehicle (exterior walk-around + interior check) before accepting delivery. Any pre-existing damage must be reported immediately. Post-acceptance, the vehicle condition is the Guest's responsibility.</p>
-
-        <h3>Booking Extension</h3>
-        <p>Extensions must be requested and confirmed through the Platform before the Booking End Date. Unauthorised use of the vehicle beyond the Booking Period will attract late-return penalties as per the Fee Policy.</p>
-
-        <h3>Return of Vehicle</h3>
-        <p>The vehicle must be returned to the Designated Location with all Vehicle Documentation, keys, key fob, and in-vehicle devices in the same condition as at the time of delivery (normal wear and tear excepted).</p>
-        <div class="warn-box">
-          <p>Returning the vehicle at a location other than the Designated Location will incur transportation costs charged to the Guest.</p>
-        </div>
-      </div>
+    <hr class="divider">
+    <h2>Security Deposit</h2>
+    <p>A refundable Security Deposit is charged at booking and held until the vehicle is returned in satisfactory condition. It is refunded in full when the vehicle is returned on time, at the Designated Location, in its original condition, with all documentation and no outstanding dues; any outstanding Booking Fee, damage charges, traffic fines, fuel shortfall, cleaning charges or late-return penalties are deducted from it instead. If the Guest cancels after booking but before delivery, the deposit and Booking Fee may be forfeited per the Cancellation &amp; Refund terms below; if DriveDilSe cancels through no fault of the Guest, both are refunded in full.</p>
+    <div class="highlight-box">
+      <p>Security Deposit refunds are processed within <strong>5–7 business days</strong> after the vehicle is returned and inspected.</p>
     </div>
 
-    <!-- 3. VEHICLE USAGE -->
-    <div class="policy-section" id="sec-usage">
-      <div class="ps-header">
-        <div class="ps-icon">&#128663;</div>
-        <div class="ps-title">3. Vehicle Usage Policy</div>
-      </div>
-      <div class="ps-body">
-        <h3><span class="tag tag-ok">Permitted</span> Allowed Uses</h3>
-        <ul>
-          <li>Personal travel anywhere within the Permitted Territory (India)</li>
-          <li>Driving only by the Primary Guest or verified, registered Co-Driver</li>
-          <li>Use in compliance with all applicable traffic laws and the Motor Vehicles Act, 1988</li>
-        </ul>
+    <hr class="divider">
+    <h2>Damage, Accident, Theft &amp; Traffic Violations</h2>
+    <p>The Guest assumes sole financial liability for the vehicle throughout the Booking Period, and is solely responsible for all traffic violations, toll charges and fines incurred during it, including unauthorised parking, speeding, FASTag deductions and interstate road tax or permit charges — these must be settled directly with the relevant authority, with proof of payment shared with DriveDilSe; unpaid amounts may be recovered from the Security Deposit.</p>
+    <p>Within <strong>24 hours</strong> of any damage, accident or theft, the Guest must notify DriveDilSe in writing, file an FIR and share a copy of it, take the vehicle to the workshop DriveDilSe specifies, and cooperate fully with the insurance claim — failing to do so makes the Guest solely liable for all resulting costs, including loss of insurance cover.</p>
+    <ul>
+      <li><strong>Deliberate damage or prohibited use</strong> — the Guest bears 100% of all costs, including third-party claims and the insurance declared value if a claim is rejected</li>
+      <li><strong>Accidental damage</strong> — the Guest pays only the amount above the applicable insurance excess/deductible</li>
+      <li><strong>Theft (vehicle recovered)</strong> — the agreement terminates and the Guest pays all unpaid dues and costs incurred</li>
+      <li><strong>Total loss</strong> — the Guest is liable for the shortfall between the insurance payout and the vehicle's book value, plus any unpaid dues</li>
+    </ul>
+    <p>Normal wear and tear is acceptable; anything beyond it is assessed and charged, including the cost to restore the vehicle to its original condition. If the vehicle is confiscated or impounded, the Guest must notify DriveDilSe within 24 hours and cooperate fully with its release — all resulting costs and penalties are borne by the Guest.</p>
 
-        <h3><span class="tag tag-no">Prohibited</span> Strictly Forbidden Uses</h3>
-        <p>The following constitute a <strong>material breach</strong> of the lease agreement:</p>
-        <ul>
-          <li>Commercial use — transporting passengers or goods for hire or reward</li>
-          <li>Providing driving lessons</li>
-          <li>Use by any person other than the Primary Guest or registered Co-Driver</li>
-          <li>Racing, rallies, off-road events, endurance tests</li>
-          <li>Towing or pushing another vehicle or trailer</li>
-          <li>Any criminal, illegal, or unlawful activity</li>
-          <li>Transporting hazardous, combustible, or overweight goods</li>
-          <li>Travel outside the Permitted Territory</li>
-          <li>Driving under the influence of alcohol, drugs, or any intoxicant</li>
-          <li>Using a mobile phone while driving (hands-free or otherwise)</li>
-          <li>Smoking, tobacco, or alcohol use inside the vehicle</li>
-          <li>Transporting animals</li>
-          <li>Exceeding the vehicle's rated passenger capacity</li>
-          <li>Jump-starting the vehicle without prior written consent</li>
-          <li>Tampering with or removing in-vehicle tracking/safety devices</li>
-        </ul>
-        <div class="warn-box">
-          <p>Any prohibited use voids insurance coverage and renders the Guest solely liable for all resulting damages, costs, and legal consequences.</p>
-        </div>
-
-        <h3>Guest Obligations During Booking</h3>
-        <ul>
-          <li>Maintain vehicle cleanliness and operating condition throughout the Booking Period</li>
-          <li>Maintain a valid, current driving licence at all times</li>
-          <li>Notify DriveDilSe immediately if driving licence is suspended or revoked</li>
-          <li>Keep vehicle doors locked and windows closed when parked</li>
-          <li>Not modify, alter, or repair the vehicle without written consent</li>
-          <li>Keep vehicle free from any liens, claims, or encumbrances</li>
-          <li>Ensure all original Vehicle Documentation remains in the vehicle at all times</li>
-        </ul>
-      </div>
+    <hr class="divider">
+    <h2>Insurance</h2>
+    <p>DriveDilSe maintains valid insurance on every vehicle listed on the Platform, covering third-party liability, own damage and theft, subject to the policy's terms and the Guest's compliance with this agreement. It does <strong>not</strong> cover deliberate damage or prohibited use, claims by the Guest or Co-Driver or their travelling family members, incidents the Guest failed to report or cooperate on, damage from driving under the influence, damage from use outside the Permitted Territory, or any indirect, consequential or loss-of-profit damages.</p>
+    <div class="highlight-box">
+      <p>A claim <strong>repudiated</strong> due to the Guest's negligence, rash driving or unlawful use makes the Guest solely liable for all related costs. Parts and accessories added during the Booking Period remain DriveDilSe's property, with no compensation due to the Guest for them.</p>
     </div>
 
-    <!-- 4. SECURITY DEPOSIT -->
-    <div class="policy-section" id="sec-deposit">
-      <div class="ps-header">
-        <div class="ps-icon">&#128176;</div>
-        <div class="ps-title">4. Security Deposit Policy</div>
-      </div>
-      <div class="ps-body">
-        <p>A refundable Security Deposit is charged at the time of booking as specified in the booking details. The deposit is held by DriveDilSe until the vehicle is returned in satisfactory condition.</p>
+    <hr class="divider">
+    <h2>KYC &amp; Eligibility</h2>
+    <p>Before taking delivery of any vehicle, every Guest must complete KYC with a valid, original driving licence, a government photo ID (Aadhaar, Voter ID or Passport) and a recent photograph. Any Co-Driver who will operate the vehicle must complete the same KYC before the Booking Start Date; the Primary Guest remains jointly and severally liable for any unregistered person driving the vehicle, which is a material breach removing the Guest's protection.</p>
+    <p>Guests must be at least 21 years old, hold a driving licence at least one year old, and have no active DUI conviction or suspended licence.</p>
 
-        <h3>Refund Conditions</h3>
-        <ul>
-          <li><strong>Full refund</strong> — vehicle returned on time, at Designated Location, in original condition, with all documentation, with no outstanding dues</li>
-          <li><strong>Partial / No refund</strong> — outstanding Booking Fee, damage charges, traffic fines, fuel shortfall, cleaning charges, or late return penalties will be deducted from the deposit</li>
-        </ul>
+    <hr class="divider">
+    <h2>Cancellation &amp; Refund</h2>
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:14px">
+      <thead>
+        <tr style="background:linear-gradient(135deg,#fffde8,#fff9d0);border-bottom:2px solid var(--b)">
+          <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Cancellation Timing</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Booking Fee Refund</th>
+          <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Security Deposit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--b)">
+          <td style="padding:10px 14px;color:#4a3a1a">More than 48 hrs before pickup</td>
+          <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
+          <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--b)">
+          <td style="padding:10px 14px;color:#4a3a1a">24–48 hrs before pickup</td>
+          <td style="padding:10px 14px;color:#a16207;font-weight:600">50% refund</td>
+          <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--b)">
+          <td style="padding:10px 14px;color:#4a3a1a">Less than 24 hrs / No-show</td>
+          <td style="padding:10px 14px;color:#b91c1c;font-weight:600">No refund</td>
+          <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 14px;color:#4a3a1a">After pickup (early return)</td>
+          <td style="padding:10px 14px;color:#b91c1c;font-weight:600">No refund for unused hours</td>
+          <td style="padding:10px 14px;color:#15803d;font-weight:600">Refunded after inspection</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>If DriveDilSe cancels a booking for reasons not attributable to the Guest (for example, vehicle unavailability), the Guest receives a <strong>full refund</strong> of both the Booking Fee and Security Deposit within 5–7 business days. Approved refunds are credited to the original payment method within the same window; UPI/wallet payments may reflect within 2–3 business days.</p>
 
-        <h3>Forfeiture</h3>
-        <ul>
-          <li>If the Guest cancels after booking and before taking delivery, the Security Deposit and Booking Fee may be forfeited per the Cancellation Policy</li>
-          <li>If DriveDilSe cancels due to no fault of the Guest, the Security Deposit and Booking Fee will be fully refunded</li>
-        </ul>
-
-        <div class="highlight-box">
-          <p>Security Deposit refunds are processed within <strong>5–7 business days</strong> after vehicle return and inspection.</p>
-        </div>
-      </div>
+    <hr class="divider">
+    <h2>Privacy</h2>
+    <p>We collect identity documents (Aadhaar, driving licence, passport) for KYC, your mobile number and email for account creation and OTP, payment information (processed securely via Razorpay — we never store card details), trip data including GPS location during the Booking Period, and basic device information for security and fraud prevention. We use this to verify identity, process bookings, payments and refunds, send trip updates and service communications, monitor vehicle location for safety and recovery, and meet legal obligations.</p>
+    <p>We do not sell your personal data. We share it only with our payment processor (Razorpay), SMS/communication providers, law enforcement or regulators when required by law, and insurers for claim processing. KYC documents and transaction records are retained for at least 5 years as required by Indian law; email <strong>contact.drivedilse@gmail.com</strong> to request deletion of anything not mandatory.</p>
+    <div class="highlight-box">
+      <p>All data is protected with industry-standard (TLS) encryption in transit and at rest, and KYC documents are accessible only to authorised personnel.</p>
     </div>
 
-    <!-- 5. DAMAGE & ACCIDENT -->
-    <div class="policy-section" id="sec-damage">
-      <div class="ps-header">
-        <div class="ps-icon">&#9888;&#65039;</div>
-        <div class="ps-title">5. Damage, Accident &amp; Theft Policy</div>
-      </div>
-      <div class="ps-body">
-        <p>The Guest assumes sole financial liability for the vehicle during the entire Booking Period. DriveDilSe shall not be liable for any loss or damage suffered by the Guest or any third party arising from the use of the vehicle.</p>
-
-        <h3>Immediate Obligations on Damage / Accident / Theft</h3>
-        <p>Within <strong>24 hours</strong> of any incident, the Guest must:</p>
-        <ol>
-          <li>Notify DriveDilSe in writing with full details of the incident</li>
-          <li>File an FIR at the nearest police station and provide DriveDilSe a copy</li>
-          <li>Take the vehicle to the workshop specified by DriveDilSe (for accidents/damage)</li>
-          <li>Provide full cooperation for insurance claim processing</li>
-        </ol>
-        <div class="warn-box">
-          <p>Failure to fulfil these obligations makes the Guest solely liable for all resulting costs and consequences, including loss of insurance coverage.</p>
-        </div>
-
-        <h3>Financial Liability</h3>
-        <ul>
-          <li><strong>Deliberate damage / Prohibited Use</strong> — Guest bears 100% of all costs including third-party claims, repair costs, and insurance declared value if claim is rejected</li>
-          <li><strong>Accidental / Unintentional damage</strong> — Guest pays only the amount exceeding insurance coverage (excess/deductible as per the applicable policy)</li>
-          <li><strong>Theft (vehicle recovered)</strong> — Agreement terminates; Guest pays all unpaid dues and costs incurred</li>
-          <li><strong>Total loss</strong> — Guest liable for shortfall between insurance payout and book value of vehicle, plus any unpaid dues</li>
-        </ul>
-
-        <h3>Vehicle Condition at Return</h3>
-        <p>Normal wear and tear is acceptable. Damage beyond normal wear and tear will be assessed and charged as per the Damage Policy, including costs to restore the vehicle to its original condition.</p>
-      </div>
+    <hr class="divider">
+    <h2>Liability &amp; Indemnity</h2>
+    <p>The Primary Guest and all registered Co-Drivers are <strong>jointly and severally liable</strong> for all charges, penalties and damages arising during the Booking Period, including traffic violations, vehicle damage, theft or destruction, and any act or omission by a Co-Driver. The Guest indemnifies and holds harmless DriveDilSe and its authorised agents against all costs, losses and liabilities arising from the Guest's wilful default, misconduct, negligence, fraud, breach of this agreement, or violation of applicable law — an indemnity that survives the booking's expiry or termination.</p>
+    <div class="warn-box">
+      <p>DriveDilSe is not liable for any indirect, incidental or consequential damages, including loss of profits, and its total liability to the Guest under any circumstances is capped at the Booking Fee paid for that trip.</p>
     </div>
 
-    <!-- 6. TRAFFIC VIOLATIONS -->
-    <div class="policy-section" id="sec-traffic">
-      <div class="ps-header">
-        <div class="ps-icon">&#128681;</div>
-        <div class="ps-title">6. Traffic Violations &amp; Confiscation</div>
-      </div>
-      <div class="ps-body">
-        <p>The Guest is solely responsible for all traffic violations, toll evasion, and related fines incurred during the Booking Period, including:</p>
-        <ul>
-          <li>Unauthorised parking</li>
-          <li>Speeding and red-light violations</li>
-          <li>Toll non-payment / FASTag deductions</li>
-          <li>Interstate road tax / permit charges</li>
-          <li>Any other violations under the Motor Vehicles Act</li>
-        </ul>
+    <hr class="divider">
+    <h2>Governing Law</h2>
+    <p>This agreement and all policies are governed by the <strong>laws of India</strong>, including the Motor Vehicles Act, 1988 and the Information Technology Act, 2000, and courts at <strong>Pune, Maharashtra</strong> have sole and exclusive jurisdiction over any dispute arising under them. DriveDilSe may update these policies at any time, effective on posting; continued use of the Platform after an update means acceptance of the revised terms. If any provision here is held invalid or unenforceable, the remaining provisions continue in full force.</p>
+    <p>For any query regarding these policies, email <strong>contact.drivedilse@gmail.com</strong> or message us on WhatsApp via the Platform.</p>
 
-        <h3>Reporting Obligation</h3>
-        <p>Any traffic violation must be reported to DriveDilSe in writing within <strong>24 hours</strong> of occurrence (or at least 24 hours before any court date). The Guest must settle fines directly with the relevant authority and provide DriveDilSe proof of payment.</p>
-        <p>If the Guest fails to pay, DriveDilSe reserves the right to pay on the Guest's behalf and recover the amount from the Security Deposit or by other means.</p>
-
-        <h3>Vehicle Confiscation / Seizure</h3>
-        <p>If the vehicle is confiscated or impounded during the Booking Period, the Guest must notify DriveDilSe within 24 hours and provide full cooperation for its release. All costs of release, fines, and penalties shall be borne by the Guest.</p>
-      </div>
-    </div>
-
-    <!-- 7. INSURANCE -->
-    <div class="policy-section" id="sec-insurance">
-      <div class="ps-header">
-        <div class="ps-icon">&#128737;</div>
-        <div class="ps-title">7. Insurance Policy</div>
-      </div>
-      <div class="ps-body">
-        <p>DriveDilSe maintains valid vehicle insurance covering <strong>third-party liability, own damage, and theft</strong> for all vehicles listed on the Platform.</p>
-
-        <h3>What is Covered</h3>
-        <ul>
-          <li>Third-party bodily injury, death, or property damage arising from permitted use of the vehicle</li>
-          <li>Own damage and theft subject to policy terms and Guest compliance</li>
-        </ul>
-
-        <h3>What is NOT Covered</h3>
-        <ul>
-          <li>Damage caused by deliberate acts or Prohibited Use by the Guest</li>
-          <li>Claims by the Guest, Co-Driver, or their immediate family members travelling in the vehicle</li>
-          <li>Damage where the Guest failed to report the incident or cooperate with claim processing</li>
-          <li>Damage due to driving under the influence of alcohol or drugs</li>
-          <li>Damage from use outside the Permitted Territory</li>
-          <li>Consequential, indirect, or loss-of-profit damages</li>
-        </ul>
-
-        <div class="highlight-box">
-          <p>Any insurance claim that is <strong>repudiated</strong> due to Guest's negligence, rash driving, or unlawful use makes the Guest solely liable for all related costs.</p>
-        </div>
-
-        <h3>Parts & Accessories</h3>
-        <p>All parts and accessories replaced or added during the Booking Period remain the exclusive property of DriveDilSe. The Guest is not entitled to compensation for such replacements.</p>
-      </div>
-    </div>
-
-    <!-- 8. KYC -->
-    <div class="policy-section" id="sec-kyc">
-      <div class="ps-header">
-        <div class="ps-icon">&#128100;</div>
-        <div class="ps-title">8. KYC &amp; Verification Requirements</div>
-      </div>
-      <div class="ps-body">
-        <p>All guests must complete KYC verification before taking delivery of any vehicle. The following documents are mandatory:</p>
-
-        <h3>Required Documents</h3>
-        <ul>
-          <li><strong>Driving Licence</strong> — valid, original, for the class of vehicle being rented</li>
-          <li><strong>Photo ID</strong> — Aadhaar Card, Voter ID, or valid Passport</li>
-          <li><strong>Passport-size photograph</strong> — recent, clear</li>
-        </ul>
-
-        <h3>Co-Driver Requirements</h3>
-        <p>If a Co-Driver will operate the vehicle, they must also complete KYC on the Platform before the Booking Start Date. The Primary Guest is jointly and severally liable for any unregistered Co-Driver operating the vehicle.</p>
-
-        <div class="warn-box">
-          <p>Allowing an unverified person to drive the vehicle is a <strong>material breach</strong> of the lease and results in full personal liability for the Primary Guest for any damages, fines, or consequences.</p>
-        </div>
-
-        <h3>Minimum Age & Eligibility</h3>
-        <ul>
-          <li>Minimum age: 21 years</li>
-          <li>Driving licence must be at least 1 year old</li>
-          <li>Guest must have no active DUI convictions or suspended licence</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- 9. CANCELLATION & REFUND -->
-    <div class="policy-section" id="sec-cancellation">
-      <div class="ps-header">
-        <div class="ps-icon">&#8635;</div>
-        <div class="ps-title">9. Cancellation &amp; Refund Policy</div>
-      </div>
-      <div class="ps-body">
-        <h3>Guest-Initiated Cancellation</h3>
-        <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:14px">
-          <thead>
-            <tr style="background:linear-gradient(135deg,#fffde8,#fff9d0);border-bottom:2px solid var(--b)">
-              <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Cancellation Timing</th>
-              <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Booking Fee Refund</th>
-              <th style="padding:10px 14px;text-align:left;color:var(--t);font-weight:700">Security Deposit</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid var(--b)">
-              <td style="padding:10px 14px;color:#4a3a1a">More than 48 hrs before pickup</td>
-              <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
-              <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
-            </tr>
-            <tr style="border-bottom:1px solid var(--b)">
-              <td style="padding:10px 14px;color:#4a3a1a">24–48 hrs before pickup</td>
-              <td style="padding:10px 14px;color:#a16207;font-weight:600">50% refund</td>
-              <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
-            </tr>
-            <tr style="border-bottom:1px solid var(--b)">
-              <td style="padding:10px 14px;color:#4a3a1a">Less than 24 hrs / No-show</td>
-              <td style="padding:10px 14px;color:#b91c1c;font-weight:600">No refund</td>
-              <td style="padding:10px 14px;color:#15803d;font-weight:600">Full refund</td>
-            </tr>
-            <tr>
-              <td style="padding:10px 14px;color:#4a3a1a">After pickup (early return)</td>
-              <td style="padding:10px 14px;color:#b91c1c;font-weight:600">No refund for unused hours</td>
-              <td style="padding:10px 14px;color:#15803d;font-weight:600">Refunded after inspection</td>
-            </tr>
-          </tbody>
-        </table>
-        </div>
-
-        <h3>DriveDilSe-Initiated Cancellation</h3>
-        <p>If DriveDilSe cancels a booking for reasons not attributable to the Guest (e.g., vehicle unavailability), the Guest will receive a <strong>full refund</strong> of both the Booking Fee and Security Deposit within 5–7 business days.</p>
-
-        <h3>Refund Processing</h3>
-        <p>Approved refunds are credited to the original payment method. Processing time: 5–7 business days from approval. For UPI/wallet payments, refunds may reflect within 2–3 business days.</p>
-      </div>
-    </div>
-
-    <!-- 10. PRIVACY -->
-    <div class="policy-section" id="sec-privacy">
-      <div class="ps-header">
-        <div class="ps-icon">&#128274;</div>
-        <div class="ps-title">10. Privacy Policy</div>
-      </div>
-      <div class="ps-body">
-        <h3>Information We Collect</h3>
-        <ul>
-          <li>Identity documents (Aadhaar, Driving Licence, Passport) for KYC</li>
-          <li>Mobile number and email address for account creation and OTP verification</li>
-          <li>Payment information (processed securely via Razorpay — we do not store card details)</li>
-          <li>Trip data including GPS location during the Booking Period</li>
-          <li>Device information and usage data for security and fraud prevention</li>
-        </ul>
-
-        <h3>How We Use Your Data</h3>
-        <ul>
-          <li>To verify identity, process bookings, and fulfil the lease agreement</li>
-          <li>To process payments and refunds</li>
-          <li>To send booking confirmations, trip updates, and service communications via SMS/WhatsApp</li>
-          <li>To monitor vehicle location during the Booking Period for safety and recovery</li>
-          <li>To comply with legal and regulatory obligations</li>
-        </ul>
-
-        <h3>Data Sharing</h3>
-        <p>We do not sell your personal data. We share data only with:</p>
-        <ul>
-          <li>Payment processors (Razorpay) for transaction processing</li>
-          <li>SMS/communication providers for OTP and notifications</li>
-          <li>Law enforcement or regulatory authorities when required by law</li>
-          <li>Insurance companies for claim processing</li>
-        </ul>
-
-        <h3>Data Retention</h3>
-        <p>KYC documents and transaction records are retained for a minimum of 5 years as required by applicable Indian law. You may request deletion of non-mandatory data by contacting us at <strong>contact.drivedilse@gmail.com</strong>.</p>
-
-        <div class="highlight-box">
-          <p>We use industry-standard encryption (TLS) to protect all data in transit and at rest. KYC documents are stored securely and accessible only to authorised personnel.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 11. LIABILITY -->
-    <div class="policy-section" id="sec-liability">
-      <div class="ps-header">
-        <div class="ps-icon">&#9878;&#65039;</div>
-        <div class="ps-title">11. Liability &amp; Indemnity</div>
-      </div>
-      <div class="ps-body">
-        <h3>Guest Liability</h3>
-        <p>The Primary Guest and all registered Co-Drivers are <strong>jointly and severally liable</strong> for:</p>
-        <ul>
-          <li>All obligations, charges, penalties, and damages arising during the Booking Period</li>
-          <li>Traffic violations, fines, and legal consequences</li>
-          <li>Vehicle damage, theft, or destruction</li>
-          <li>Any act or omission by a Co-Driver</li>
-        </ul>
-
-        <h3>Guest Indemnity</h3>
-        <p>The Guest agrees to indemnify and hold harmless DriveDilSe and its authorised agents against all costs, expenses, losses, damages, and liabilities arising from:</p>
-        <ul>
-          <li>Wilful default, misconduct, negligence, or fraud by the Guest</li>
-          <li>Breach of any term of the lease agreement</li>
-          <li>Violation of applicable laws during the Booking Period</li>
-        </ul>
-        <p>This indemnity survives the expiration or termination of the booking.</p>
-
-        <h3>DriveDilSe Limitation of Liability</h3>
-        <p>DriveDilSe shall not be liable for any indirect, incidental, special, consequential, or punitive damages including loss of profits, arising from or related to the use of the vehicle or the Platform, even if advised of the possibility of such damages.</p>
-
-        <div class="warn-box">
-          <p>DriveDilSe's total liability to the Guest under any circumstances shall not exceed the Booking Fee paid for the specific trip in question.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 12. GOVERNING LAW -->
-    <div class="policy-section" id="sec-governing">
-      <div class="ps-header">
-        <div class="ps-icon">&#9878;&#65039;</div>
-        <div class="ps-title">12. Governing Law &amp; Dispute Resolution</div>
-      </div>
-      <div class="ps-body">
-        <h3>Applicable Law</h3>
-        <p>This agreement and all policies are governed by and construed in accordance with the <strong>laws of India</strong>, including the Motor Vehicles Act, 1988 and the Information Technology Act, 2000.</p>
-
-        <h3>Jurisdiction</h3>
-        <p>Courts at <strong>Pune, Maharashtra</strong> shall have sole and exclusive jurisdiction over any disputes, claims, or questions arising under or pursuant to these policies and the lease agreement.</p>
-
-        <h3>Amendments</h3>
-        <p>DriveDilSe reserves the right to update these policies at any time. Updated policies will be effective upon posting on the Platform. Continued use of the Platform after updates constitutes acceptance of the revised terms.</p>
-
-        <h3>Severability</h3>
-        <p>If any provision of these terms is held to be invalid or unenforceable, the remaining provisions shall continue in full force and effect.</p>
-
-        <h3>Contact Us</h3>
-        <p>For queries regarding these policies, please reach out to us:</p>
-        <ul>
-          <li>Email: <strong>contact.drivedilse@gmail.com</strong></li>
-          <li>WhatsApp: Available on the Platform</li>
-          <li>Address: Pune, Maharashtra, India</li>
-        </ul>
-      </div>
-    </div>
-
-  </div><!-- /policy-content -->
+  </div><!-- /policy-doc -->
 </div><!-- /policy-wrap -->
 
 <!-- FOOTER -->
@@ -579,22 +239,5 @@ footer{background:linear-gradient(135deg,#fffde8,#fffbe0,#fff8d0);border-top:1.5
   </div>
 </footer>
 
-<script>
-// TOC active state on scroll
-(function(){
-  var sections = document.querySelectorAll('.policy-section[id]');
-  var links = document.querySelectorAll('.toc a');
-  function onScroll(){
-    var scrollY = window.scrollY + 110;
-    var current = '';
-    sections.forEach(function(s){ if(s.offsetTop <= scrollY) current = s.id; });
-    links.forEach(function(a){
-      a.classList.toggle('active', a.getAttribute('href') === '#'+current);
-    });
-  }
-  window.addEventListener('scroll', onScroll, {passive:true});
-  onScroll();
-})();
-</script>
 </body>
 </html>

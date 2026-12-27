@@ -49,8 +49,11 @@ Deno.serve(async (req) => {
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Invalid email address" }, 400);
       if (!carName) return json({ error: "Car name is required" }, 400);
 
+      const program = body.program === "assured" ? "assured" : "direct";
+      const commissionPct = program === "assured" ? 40 : 20;
+
       const { data: host, error: hostErr } = await sb.from("hosts").insert({
-        name, phone, email, city, program: "direct", status: "lead", source: "website",
+        name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
       }).select("id").maybeSingle();
       if (hostErr) throw hostErr;
       const hostId = (host as Record<string, unknown>).id as string;

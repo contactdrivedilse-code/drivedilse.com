@@ -1,7 +1,7 @@
 {
   "name": "drivedilse-backend",
   "version": "1.0.0",
-  "description": "DriveDilSe self-drive car rental backend",
+  "description": "DriveDilSe self-drive car leasing backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

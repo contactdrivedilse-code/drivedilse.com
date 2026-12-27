@@ -1,6 +1,6 @@
 ﻿import { json, preflight } from "../_shared/cors.ts";
 
-const SYSTEM = `You are a helpful assistant for DriveDilSe, a premium self-drive car rental platform in Pune, India.
+const SYSTEM = `You are a helpful assistant for DriveDilSe, a premium self-drive car leasing platform in Pune, India.
 
 Key facts:
 - Self-drive only (no driver), cars available 24/7

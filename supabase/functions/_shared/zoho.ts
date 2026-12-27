@@ -72,11 +72,11 @@ export async function findOrCreateContact(name: string, phone: string, email: st
 
 export interface ZohoLineItem { name: string; rate: number; taxed?: boolean; }
 
-// SAC code for car rental/leasing services — set explicitly on every line so
+// SAC code for car leasing services — set explicitly on every line so
 // it doesn't depend on Zoho's name-based auto-matching (confirmed live: the
 // "Booking Fee" line picked it up automatically, but the extension line
 // right next to it on the same invoice came out blank).
-const RENTAL_SAC = "997329";
+const LEASING_SAC = "997329";
 
 export async function createInvoice(
   contactId: string,
@@ -89,7 +89,7 @@ export async function createInvoice(
       customer_id: contactId,
       reference_number: referenceNumber,
       line_items: lineItems.map((li) => ({
-        name: li.name, rate: li.rate, quantity: 1, hsn_or_sac: RENTAL_SAC,
+        name: li.name, rate: li.rate, quantity: 1, hsn_or_sac: LEASING_SAC,
         tax_id: li.taxed ? GST18_TAX_ID : ZERO_TAX_ID,
       })),
     }),

@@ -102,7 +102,7 @@ export function buildBlogPostHtml(post: BlogPost): string {
 </div>
 
 <footer class="ftr">
-  &copy; 2026 DriveDilSe &mdash; Self-drive car rental in Pune. <a href="/">drivedilse.com</a> &middot; <a href="/policy">Policies</a>
+  &copy; 2026 DriveDilSe &mdash; Self-drive car leasing in Pune. <a href="/">drivedilse.com</a> &middot; <a href="/policy">Policies</a>
 </footer>
 </body>
 </html>
@@ -124,8 +124,8 @@ export function buildBlogIndexHtml(posts: BlogPost[]): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blog — Self-Drive Car Rental Tips &amp; Guides | DriveDilSe</title>
-<meta name="description" content="Guides, tips, and updates from DriveDilSe — self-drive car rental in Pune. Documents needed, pricing tips, travel guides, and more.">
+<title>Blog — Self-Drive Car Leasing Tips &amp; Guides | DriveDilSe</title>
+<meta name="description" content="Guides, tips, and updates from DriveDilSe — self-drive car leasing in Pune. Documents needed, pricing tips, travel guides, and more.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://www.drivedilse.com/blog">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -143,13 +143,13 @@ export function buildBlogIndexHtml(posts: BlogPost[]): string {
 </header>
 <div class="wrap">
   <div class="crumbs"><a href="/">Home</a> &rsaquo; Blog</div>
-  <div class="hero"><div><h1>DriveDilSe Blog</h1><p style="color:var(--ts);font-size:.92rem;max-width:520px">Guides and tips for self-drive car rental in Pune.</p></div></div>
+  <div class="hero"><div><h1>DriveDilSe Blog</h1><p style="color:var(--ts);font-size:.92rem;max-width:520px">Guides and tips for self-drive car leasing in Pune.</p></div></div>
   <div class="section">
     <div class="spec-grid">${posts.length ? cards : '<p style="color:var(--ts)">No posts yet — check back soon.</p>'}
     </div>
   </div>
 </div>
-<footer class="ftr">&copy; 2026 DriveDilSe &mdash; Self-drive car rental in Pune. <a href="/">drivedilse.com</a></footer>
+<footer class="ftr">&copy; 2026 DriveDilSe &mdash; Self-drive car leasing in Pune. <a href="/">drivedilse.com</a></footer>
 </body>
 </html>
 `;

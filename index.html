@@ -209,11 +209,10 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-whatsapp-fallback a{color:var(--yd);font-weight:700;text-decoration:none}
 
 /* Landing — car "stage" visual */
-.host-stage{position:relative;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a2a2a,#111 70%);min-height:420px;display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(0,0,0,.25)}
-.host-stage-glow{position:absolute;top:18%;left:50%;width:340px;height:340px;transform:translateX(-50%);background:radial-gradient(circle,rgba(245,197,24,.3) 0%,transparent 70%);pointer-events:none;animation:heroFloat 6s ease-in-out infinite}
-.host-stage-img{position:relative;z-index:1;width:84%;max-width:380px;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));animation:heroFloat 6s ease-in-out infinite}
-.host-stage-fallback-icon{position:relative;z-index:1;width:140px;height:140px;color:rgba(245,197,24,.55);animation:heroFloat 6s ease-in-out infinite}
-.host-stage-badge{position:absolute;left:20px;bottom:20px;z-index:2;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.76rem;font-weight:700;padding:9px 16px;border-radius:30px}
+.host-stage{position:relative;border-radius:28px;overflow:hidden;background:#111;min-height:420px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.host-stage-glow{position:absolute;top:0;left:50%;width:380px;height:380px;transform:translateX(-50%);background:radial-gradient(circle,rgba(245,197,24,.35) 0%,transparent 70%);pointer-events:none;animation:heroFloat 6s ease-in-out infinite;z-index:2;mix-blend-mode:overlay}
+.host-stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.host-stage-badge{position:absolute;left:20px;bottom:20px;z-index:3;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.76rem;font-weight:700;padding:9px 16px;border-radius:30px}
 @media(max-width:900px){
   .host-landing-grid{grid-template-columns:1fr;text-align:center}
   .host-landing-copy>p{margin-left:auto;margin-right:auto}
@@ -2578,8 +2577,7 @@ window.addEventListener('scroll',function(){
 
         <div class="host-stage" style="animation:heroFadeUp .7s cubic-bezier(.2,.8,.2,1) .2s both">
           <div class="host-stage-glow"></div>
-          <img id="host-stage-car-img" class="host-stage-img" alt="" style="display:none">
-          <svg id="host-stage-fallback" class="host-stage-fallback-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38l4-13a5 5 0 0 1 4.8-3.5h30.4A5 5 0 0 1 52 25l4 13"></path><rect x="6" y="38" width="52" height="12" rx="4"></rect><circle cx="18" cy="50" r="4"></circle><circle cx="46" cy="50" r="4"></circle><path d="M12 30h40"></path></svg>
+          <img class="host-stage-img" src="/assets/host-hero.jpg" alt="Car parked in a modern driveway" loading="lazy">
           <div class="host-stage-badge">Commission-only · Zero listing fees</div>
         </div>
       </div>
@@ -7934,24 +7932,8 @@ function showHost(){
   document.getElementById("host-car-transmission").value = "Manual";
   document.getElementById("host-consent-docs").checked = false;
   document.getElementById("host-consent-terms").checked = false;
-  hostSetStageImage();
   hostGoToStep(0);
   showPage("pg-host");
-}
-
-function hostSetStageImage(){
-  var img = document.getElementById("host-stage-car-img");
-  var fallback = document.getElementById("host-stage-fallback");
-  var pick = (FLEET || []).find(function(c){ return c.active && c.imageUrl; });
-  if(pick){
-    img.src = pick.imageUrl;
-    img.alt = pick.name || "DriveDilSe car";
-    img.style.display = "block";
-    fallback.style.display = "none";
-  } else {
-    img.style.display = "none";
-    fallback.style.display = "block";
-  }
 }
 
 function hostHideErr(){ document.getElementById("host-err").style.display = "none"; }

@@ -195,33 +195,41 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-step-shell,#host-step-6{max-width:460px;text-align:center}
 
 /* Landing — full-width dynamic hero with photo background */
-.host-hero{position:relative;border-radius:28px;overflow:hidden;min-height:600px;display:flex;align-items:center;box-shadow:0 30px 60px rgba(0,0,0,.28);width:100%}
+.host-hero{position:relative;border-radius:28px;overflow:hidden;min-height:600px;display:flex;align-items:center;box-shadow:0 30px 60px rgba(0,0,0,.28);width:100%;padding:24px}
 .host-hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
-.host-hero-bg-img{width:100%;height:100%;object-fit:cover;animation:hostKenBurns 22s ease-in-out infinite alternate}
-.host-hero-scrim{position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,rgba(8,8,10,.94) 0%,rgba(8,8,10,.82) 34%,rgba(8,8,10,.4) 60%,rgba(8,8,10,.05) 82%)}
-.host-hero-orb{position:absolute;border-radius:50%;filter:blur(50px);pointer-events:none;z-index:1;mix-blend-mode:screen}
-.host-hero-orb.o1{width:340px;height:340px;background:rgba(245,197,24,.38);top:-70px;left:6%;animation:heroFloat 9s ease-in-out infinite}
-.host-hero-orb.o2{width:280px;height:280px;background:rgba(245,197,24,.22);bottom:-60px;left:34%;animation:heroFloat 12s ease-in-out infinite reverse}
-.host-hero-orb.o3{width:220px;height:220px;background:rgba(255,255,255,.12);top:20%;right:6%;animation:heroFloat 7.5s ease-in-out infinite}
-.host-hero-content{position:relative;z-index:3;padding:56px 50px;max-width:600px;text-align:left}
+.host-hero-bg-img{width:100%;height:100%;object-fit:cover;animation:hostKenBurns 24s ease-in-out infinite alternate}
+.host-hero-scrim{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(6,6,8,.4) 0%,rgba(6,6,8,.05) 35%,rgba(6,6,8,.05) 60%,rgba(6,6,8,.55) 100%)}
+.host-hero-orb{position:absolute;border-radius:50%;filter:blur(55px);pointer-events:none;z-index:1;mix-blend-mode:screen}
+.host-hero-orb.o1{width:360px;height:360px;background:rgba(245,197,24,.42);top:-90px;left:0}
+.host-hero-orb.o2{width:300px;height:300px;background:rgba(245,197,24,.3);bottom:-80px;left:30%}
+.host-hero-orb.o3{width:240px;height:240px;background:rgba(255,255,255,.18);top:15%;right:4%}
+.host-hero-orb.o1{animation:hostOrbDrift1 14s ease-in-out infinite}
+.host-hero-orb.o2{animation:hostOrbDrift2 17s ease-in-out infinite}
+.host-hero-orb.o3{animation:hostOrbDrift3 11s ease-in-out infinite}
+.host-hero-spark{position:absolute;bottom:0;border-radius:50%;background:var(--y);pointer-events:none;z-index:2;animation-name:hostSparkRise;animation-timing-function:ease-in;animation-iteration-count:infinite}
+.host-hero-content{position:relative;z-index:3;padding:36px 42px;max-width:560px;text-align:left;margin:20px;background:linear-gradient(135deg,rgba(8,8,10,.86),rgba(8,8,10,.68));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .host-eyebrow{font-size:.68rem;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--y);background:rgba(245,197,24,.16);border:1px solid rgba(245,197,24,.35);display:inline-block;padding:6px 14px;border-radius:20px;margin-bottom:16px}
 .host-hero-content h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:2.5rem;line-height:1.15;letter-spacing:-1px;color:#fff;margin-bottom:16px}
 .host-hero-content h1 .gold{color:var(--y)}
-.host-hero-content>p{color:rgba(255,255,255,.82);font-size:1rem;line-height:1.7;max-width:480px;margin-bottom:30px}
+.host-hero-content>p{color:rgba(255,255,255,.86);font-size:1rem;line-height:1.7;max-width:480px;margin-bottom:30px}
 .host-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-bottom:30px}
 .host-hero-content .hero-feature-icon{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
 .host-hero-content .host-feature-icon{color:var(--y)}
 .host-hero-content .hero-feature-title{color:#fff}
-.host-hero-content .hero-feature-desc{color:rgba(255,255,255,.62)}
+.host-hero-content .hero-feature-desc{color:rgba(255,255,255,.68)}
 .host-cta-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:14px}
 .host-know-more{font-size:.84rem;color:var(--y);font-weight:700;text-decoration:none}
 .host-know-more:hover{text-decoration:underline}
-.host-whatsapp-fallback{font-size:.82rem;color:rgba(255,255,255,.65)}
+.host-whatsapp-fallback{font-size:.82rem;color:rgba(255,255,255,.7)}
 .host-whatsapp-fallback a{color:var(--y);font-weight:700;text-decoration:none}
-@keyframes hostKenBurns{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes hostKenBurns{from{transform:scale(1)}to{transform:scale(1.1)}}
+@keyframes hostOrbDrift1{0%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,35px) scale(1.18)}66%{transform:translate(-25px,55px) scale(.88)}100%{transform:translate(0,0) scale(1)}}
+@keyframes hostOrbDrift2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-55px,-35px) scale(1.22)}100%{transform:translate(0,0) scale(1)}}
+@keyframes hostOrbDrift3{0%{transform:translate(0,0) scale(1)}40%{transform:translate(-35px,45px) scale(.85)}75%{transform:translate(25px,-25px) scale(1.12)}100%{transform:translate(0,0) scale(1)}}
+@keyframes hostSparkRise{0%{transform:translateY(0) scale(.5);opacity:0}12%{opacity:1}88%{opacity:.5}100%{transform:translateY(-480px) scale(1);opacity:0}}
 @media(max-width:900px){
   .host-hero{min-height:unset}
-  .host-hero-content{padding:40px 24px;max-width:100%}
+  .host-hero-content{padding:28px 24px;margin:12px;max-width:none}
   .host-feature-grid{grid-template-columns:1fr}
 }
 
@@ -2553,6 +2561,12 @@ window.addEventListener('scroll',function(){
           <span class="host-hero-orb o1"></span>
           <span class="host-hero-orb o2"></span>
           <span class="host-hero-orb o3"></span>
+          <span class="host-hero-spark" style="left:62%;width:5px;height:5px;animation-duration:7s;animation-delay:0s"></span>
+          <span class="host-hero-spark" style="left:72%;width:4px;height:4px;animation-duration:9s;animation-delay:1.5s"></span>
+          <span class="host-hero-spark" style="left:68%;width:6px;height:6px;animation-duration:8s;animation-delay:3s"></span>
+          <span class="host-hero-spark" style="left:80%;width:3px;height:3px;animation-duration:10s;animation-delay:4.5s"></span>
+          <span class="host-hero-spark" style="left:88%;width:5px;height:5px;animation-duration:7.5s;animation-delay:2s"></span>
+          <span class="host-hero-spark" style="left:58%;width:4px;height:4px;animation-duration:8.5s;animation-delay:5.5s"></span>
           <div class="host-hero-scrim"></div>
         </div>
 

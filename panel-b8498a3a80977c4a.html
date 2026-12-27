@@ -1722,6 +1722,7 @@ function renderHostCarsList(){
         '</select>' +
       '</div>' +
       photosHtml +
+      (car.status==='verified' ? '<button class="btn btn-y btn-sm" style="margin-top:8px;width:100%" onclick="approveAndListHostCar(\''+car.id+'\')">✅ Approve &amp; List</button>' : '') +
       '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="toggleHostCarDocs(\''+car.id+'\')">'+(docsOpen?"Hide Documents":"Documents")+'</button>' +
       docsHtml +
     '</div>';
@@ -1731,6 +1732,25 @@ function renderHostCarsList(){
 function toggleHostCarDocs(carId){
   _hostCarDocsOpenId = _hostCarDocsOpenId === carId ? "" : carId;
   renderHostCarsList();
+}
+
+async function approveAndListHostCar(carId, pricePerDay){
+  if(!confirm("List this car on the public site now? It will become bookable by guests immediately.")) return;
+  try {
+    var body = pricePerDay ? {pricePerDay: pricePerDay} : {};
+    var result = await adminFetch("/admin/hosts/cars/"+carId+"/list", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+    toast("Car listed — now live on the public site.", "success");
+  } catch(e){
+    if(/No active car exists yet in this category/i.test(e.message)){
+      var price = prompt("No existing price for this category yet. Enter a starting price per day (₹):");
+      if(price && parseFloat(price) > 0) return approveAndListHostCar(carId, parseFloat(price));
+      return;
+    }
+    toast("Failed: "+e.message, "error");
+  }
 }
 
 async function updateHostCarStatus(carId, status){

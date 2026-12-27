@@ -40,23 +40,33 @@ Deno.serve(async (req) => {
       const body = await req.json() as Record<string, unknown>;
       const name = String(body.name ?? "").trim();
       const phone = String(body.phone ?? "").trim();
-      const email = body.email ? String(body.email).trim() : null;
+      const email = String(body.email ?? "").trim().toLowerCase();
       const city = body.city ? String(body.city).trim() : null;
       const carName = String(body.carName ?? "").trim();
 
       if (!name) return json({ error: "Name is required" }, 400);
       if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: "Enter a valid 10-digit Indian mobile number" }, 400);
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Invalid email address" }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "A valid email address is required — it's how you'll log in to your Host Dashboard" }, 400);
       if (!carName) return json({ error: "Car name is required" }, 400);
 
       const program = body.program === "assured" ? "assured" : "direct";
       const commissionPct = program === "assured" ? 40 : 20;
 
-      const { data: host, error: hostErr } = await sb.from("hosts").insert({
-        name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
-      }).select("id").maybeSingle();
-      if (hostErr) throw hostErr;
-      const hostId = (host as Record<string, unknown>).id as string;
+      // A host logs in by email later, so reuse their existing hosts row
+      // (adding another car under it) instead of creating a duplicate
+      // identity every time they submit the form.
+      const { data: existingHost } = await sb.from("hosts").select("id").ilike("email", email).maybeSingle();
+
+      let hostId: string;
+      if (existingHost) {
+        hostId = (existingHost as Record<string, unknown>).id as string;
+      } else {
+        const { data: host, error: hostErr } = await sb.from("hosts").insert({
+          name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
+        }).select("id").maybeSingle();
+        if (hostErr) throw hostErr;
+        hostId = (host as Record<string, unknown>).id as string;
+      }
 
       const seats = Number(body.seats);
       const { data: car, error: carErr } = await sb.from("host_cars").insert({
@@ -94,6 +104,28 @@ Deno.serve(async (req) => {
       if (upErr) throw upErr;
 
       await sb.from("host_cars").update({ rc_doc_url: storagePath, status: "pending_docs", updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      return json({ success: true });
+    }
+
+    // POST /:hostCarId/insurance — insurance document upload
+    const insuranceMatch = path.match(/^\/([^/]+)\/insurance$/);
+    if (req.method === "POST" && insuranceMatch) {
+      const hostCarId = insuranceMatch[1];
+      const { data: existing } = await sb.from("host_cars").select("id").eq("id", hostCarId).maybeSingle();
+      if (!existing) return json({ error: "Listing not found" }, 404);
+
+      const fd = await req.formData();
+      const file = fd.get("file") as File | null;
+      if (!file) return json({ error: "file is required" }, 400);
+      if (!ALLOWED_DOC_TYPES.has(file.type)) return json({ error: "Only PDF, JPEG, PNG, or WEBP accepted" }, 400);
+      if (file.size > MAX_DOC_BYTES) return json({ error: "File must be smaller than 10 MB" }, 400);
+
+      const storagePath = `${hostCarId}/insurance.${extFor(file.type)}`;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
+      if (upErr) throw upErr;
+
+      await sb.from("host_cars").update({ insurance_doc_url: storagePath, status: "pending_docs", updated_at: new Date().toISOString() }).eq("id", hostCarId);
       return json({ success: true });
     }
 

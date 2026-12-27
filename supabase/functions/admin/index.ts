@@ -66,6 +66,7 @@ function mapCar(c: Record<string, unknown>, pauses: Record<string, unknown>[] = 
     coverPhoto: (c.cover_photo as string) || "",
     exteriorPhotos: (c.exterior_photos as string[] | null) || [],
     interiorPhotos: (c.interior_photos as string[] | null) || [],
+    hostId: c.host_id ?? null,
     pauses: pauses.map((p) => ({ _id: p.id, from: p.from_date, to: p.to_date, note: p.note })),
     carNumber:       c.car_number       ?? null,
     rcExpiry:        c.rc_expiry        ?? null,
@@ -1884,6 +1885,70 @@ Deno.serve(async (req) => {
       if (error) throw error;
       if (!data) return json({ error: "Host car not found" }, 404);
       return json(await mapHostCar(data as Record<string, unknown>));
+    }
+
+    // POST /hosts/cars/:id/list — "Approve & List": copies a verified
+    // host_cars row into the real public cars table so it becomes
+    // guest-bookable. Day-rate is taken from whatever other active cars in
+    // the same category already charge (the existing competitor-scrape
+    // pricing mechanism at /pricing/suggestions/:id/apply then keeps it in
+    // sync automatically, since that updates every active car in a category
+    // together) — never typed in by the host.
+    const hostCarListMatch = path.match(/^\/hosts\/cars\/([^/]+)\/list$/);
+    if (req.method === "POST" && hostCarListMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostCarId = hostCarListMatch[1];
+      const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+
+      const { data: hostCar, error: hcErr } = await sb.from("host_cars").select("*").eq("id", hostCarId).maybeSingle();
+      if (hcErr) throw hcErr;
+      if (!hostCar) return json({ error: "Host car not found" }, 404);
+      const hc = hostCar as Record<string, unknown>;
+      if (hc.status !== "verified") return json({ error: "Only a verified host car can be listed. Verify its documents first." }, 400);
+
+      const category = (hc.category as string) || "Hatchback";
+      let pricePerDay = Number(body.pricePerDay) || 0;
+      let deposit = Number(body.deposit) || 0;
+      if (!pricePerDay) {
+        const { data: sibling } = await sb.from("cars").select("price_per_day, deposit")
+          .eq("category", category).eq("active", true).limit(1).maybeSingle();
+        if (sibling) {
+          pricePerDay = Number((sibling as Record<string, unknown>).price_per_day) || 0;
+          deposit = deposit || Number((sibling as Record<string, unknown>).deposit) || 0;
+        }
+      }
+      if (!pricePerDay) {
+        return json({ error: "No active car exists yet in this category to copy a price from. Pass a one-time pricePerDay to list it." }, 409);
+      }
+
+      // Copy reference photos from the private host-docs bucket into the
+      // public cars bucket — the two buckets are different (private vs
+      // public) so this must physically move the bytes, not just the path.
+      const carId = crypto.randomUUID();
+      const photoPaths = ((hc.photo_urls as string[] | null) ?? []).slice(0, 5);
+      const exteriorPhotos: string[] = [];
+      for (let i = 0; i < photoPaths.length; i++) {
+        const { data: blob, error: dlErr } = await sb.storage.from("host-docs").download(photoPaths[i]);
+        if (dlErr || !blob) continue;
+        const ext = photoPaths[i].split(".").pop() || "jpg";
+        const newPath = `${carId}/exterior/${Date.now()}_${i}.${ext}`;
+        const { error: upErr } = await sb.storage.from("cars").upload(newPath, blob, { upsert: false });
+        if (upErr) continue;
+        exteriorPhotos.push(sb.storage.from("cars").getPublicUrl(newPath).data.publicUrl);
+      }
+
+      const { data: newCar, error: insErr } = await sb.from("cars").insert({
+        id: carId, name: hc.name, category, transmission: hc.transmission || "Manual",
+        fuel: hc.fuel || "Petrol", seats: hc.seats || 5, price_per_day: pricePerDay,
+        deposit, features: [], active: true, image_url: "", images: [],
+        cover_photo: exteriorPhotos[0] || "", exterior_photos: exteriorPhotos,
+        host_id: hc.host_id,
+      }).select("*").maybeSingle();
+      if (insErr) throw insErr;
+
+      await sb.from("host_cars").update({ status: "active", updated_at: new Date().toISOString() }).eq("id", hostCarId);
+
+      return json({ success: true, car: mapCar(newCar as Record<string, unknown>) }, 201);
     }
 
     // GET /hosts/:id/cars, POST /hosts/:id/cars

@@ -41,3 +41,9 @@ export function getBearer(req: Request): string | null {
 export function getUserToken(req: Request): string | null {
   return req.headers.get("x-user-token") || getBearer(req);
 }
+
+// Host JWT, kept in its own header so a browser can hold a guest session and
+// a host session at the same time without either overwriting the other.
+export function getHostToken(req: Request): string | null {
+  return req.headers.get("x-host-token");
+}

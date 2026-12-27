@@ -235,7 +235,7 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-know-more{font-size:.84rem;color:var(--y);font-weight:700;text-decoration:none}
 .host-know-more:hover{text-decoration:underline}
 .host-whatsapp-fallback{font-size:.82rem;color:rgba(255,255,255,.7)}
-.host-whatsapp-fallback a{color:var(--y);font-weight:700;text-decoration:none}
+.host-whatsapp-fallback a{color:var(--y);font-weight:700;text-decoration:none;cursor:pointer}
 @keyframes hostKenBurns{from{transform:scale(1)}to{transform:scale(1.1)}}
 @keyframes hostOrbDrift1{0%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,35px) scale(1.18)}66%{transform:translate(-25px,55px) scale(.88)}100%{transform:translate(0,0) scale(1)}}
 @keyframes hostOrbDrift2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-55px,-35px) scale(1.22)}100%{transform:translate(0,0) scale(1)}}
@@ -273,6 +273,20 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .host-panel{width:100%;padding:22px;text-align:left;display:flex;flex-direction:column;gap:0}
 .host-panel-title{font-family:'Montserrat',sans-serif;font-weight:900;font-size:1.05rem;margin-bottom:12px;color:var(--t)}
 .host-panel-sub{font-size:.82rem;color:var(--ts);margin-bottom:12px;line-height:1.5}
+
+/* Host dashboard */
+.hd-car-card{border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:10px}
+.hd-car-card:last-child{margin-bottom:0}
+.hd-car-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.hd-car-name{font-weight:800;font-size:.92rem}
+.hd-status-badge{font-size:.68rem;font-weight:800;letter-spacing:.3px;text-transform:uppercase;padding:3px 10px;border-radius:20px;background:rgba(201,160,16,.12);color:var(--yd);border:1px solid rgba(201,160,16,.3)}
+.hd-status-badge.is-active{background:rgba(26,122,60,.12);color:#1a7a3c;border-color:rgba(26,122,60,.3)}
+.hd-doc-row{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ts);margin-top:6px;flex-wrap:wrap}
+.hd-booking-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--b);flex-wrap:wrap}
+.hd-booking-row:last-child{border-bottom:none}
+.hd-booking-car{font-weight:800;font-size:.86rem}
+.hd-booking-meta{font-size:.76rem;color:var(--ts)}
+.hd-booking-earning{font-weight:800;color:#1a7a3c;font-size:.92rem;white-space:nowrap}
 .host-tips{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--ts);background:var(--wg);border-radius:10px;padding:10px 12px}
 .host-skip-link{display:inline-block;margin-top:12px;font-size:.78rem;color:var(--ts);text-decoration:underline;cursor:pointer}
 .host-consent-row{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:var(--t);line-height:1.5;margin-bottom:14px;cursor:pointer}
@@ -2627,6 +2641,7 @@ window.addEventListener('scroll',function(){
             <a class="host-know-more" href="/policy#host" target="_blank">Read the Host &amp; Guest Marketplace terms →</a>
           </div>
           <div class="host-whatsapp-fallback" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .5s both">Prefer to talk first? <a href="https://wa.me/917709209765?text=Hi%2C+I%27m+interested+in+listing+my+self-drive+car+as+a+Host+on+DriveDilSe" target="_blank">WhatsApp us instead</a></div>
+          <div class="host-whatsapp-fallback" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .56s both">Already a host? <a onclick="hostShowLogin()">Log in to your dashboard</a></div>
         </div>
       </div>
     </div>
@@ -2685,14 +2700,20 @@ window.addEventListener('scroll',function(){
         <div class="host-panel-title">Your Details</div>
         <input class="inp" id="host-name" placeholder="Full name" style="margin-bottom:10px">
         <input class="inp" id="host-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" style="margin-bottom:10px">
-        <input class="inp" id="host-email" placeholder="Email (optional)" style="margin-bottom:10px">
+        <input class="inp" id="host-email" placeholder="Email — you'll use this to log in later" style="margin-bottom:10px">
         <input class="inp" id="host-city" placeholder="City">
       </div>
 
       <!-- Step 2: Car Basics -->
       <div id="host-panel-2" class="card host-panel" style="display:none">
         <div class="host-panel-title">Tell Us About Your Car</div>
-        <input class="inp" id="host-car-name" placeholder="Car name (e.g. Swift Dzire VXI)" style="margin-bottom:10px">
+        <select class="inp" id="host-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange()">
+          <option value="">Car company</option>
+        </select>
+        <select class="inp" id="host-car-model" style="margin-bottom:10px" onchange="hostOnModelChange()" disabled>
+          <option value="">Select company first</option>
+        </select>
+        <input class="inp" id="host-car-other-name" placeholder="Car name (e.g. Mahindra Thar LX)" style="margin-bottom:10px;display:none">
         <select class="inp" id="host-car-category" style="margin-bottom:10px">
           <option value="">Category</option>
           <option value="compact">Compact / Hatchback</option>
@@ -2712,23 +2733,21 @@ window.addEventListener('scroll',function(){
             <option value="Automatic">Automatic</option>
           </select>
         </div>
-        <input class="inp" id="host-car-seats" placeholder="Seats" type="number" min="2" max="10" value="5">
-      </div>
+        <input class="inp" id="host-car-seats" placeholder="Seats" type="number" min="2" max="10" value="5" style="margin-bottom:14px">
 
-      <!-- Step 3: RC Upload -->
-      <div id="host-panel-3" class="card host-panel" style="display:none">
-        <div class="host-panel-title">Upload Registration Certificate (RC)</div>
-        <div class="host-panel-sub">We need your RC to confirm the vehicle and ownership details before your car goes live.</div>
-        <div class="host-tips">
-          <div>Use natural light for a crisp, readable photo</div>
-          <div>Capture the RC's full front side</div>
+        <div class="host-panel-sub" style="margin-bottom:8px">RC and insurance help us verify your car faster — but if you don't have them handy, you can upload both later from your Host Dashboard.</div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;font-weight:700;color:var(--t);display:block;margin-bottom:4px">Registration Certificate (RC) — optional</label>
+          <input type="file" id="host-rc-file" accept="image/*,.pdf">
         </div>
-        <input type="file" id="host-rc-file" accept="image/*,.pdf" style="margin-top:12px">
-        <a class="host-skip-link" onclick="hostSkipRc()">Skip for now — I'll send it on WhatsApp</a>
+        <div>
+          <label style="font-size:.8rem;font-weight:700;color:var(--t);display:block;margin-bottom:4px">Insurance — optional</label>
+          <input type="file" id="host-insurance-file" accept="image/*,.pdf">
+        </div>
       </div>
 
-      <!-- Step 4: Car Photos -->
-      <div id="host-panel-4" class="card host-panel" style="display:none">
+      <!-- Step 3: Car Photos -->
+      <div id="host-panel-3" class="card host-panel" style="display:none">
         <div class="host-panel-title">Add Car Photos</div>
         <div class="host-panel-sub">1–3 photos help our team review your listing faster. Not shown publicly yet.</div>
         <input type="file" id="host-photo-file-0" accept="image/*" style="margin-bottom:8px">
@@ -2737,8 +2756,8 @@ window.addEventListener('scroll',function(){
         <a class="host-skip-link" onclick="hostSkipPhotos()">Skip for now</a>
       </div>
 
-      <!-- Step 5: Review & Consent -->
-      <div id="host-panel-5" class="card host-panel" style="display:none">
+      <!-- Step 4: Review & Consent -->
+      <div id="host-panel-4" class="card host-panel" style="display:none">
         <div class="host-panel-title">Review &amp; Confirm</div>
         <div><span class="host-program-summary" id="host-program-summary"></span></div>
         <label class="host-consent-row">
@@ -2764,7 +2783,7 @@ window.addEventListener('scroll',function(){
           <circle cx="60" cy="60" r="52" class="host-ring-bg"></circle>
           <circle cx="60" cy="60" r="52" class="host-ring-fg host-ring-done"></circle>
         </svg>
-        <div class="host-ring-label">6/6<br>Steps Completed</div>
+        <div class="host-ring-label">5/5<br>Steps Completed</div>
       </div>
       <div class="card host-panel">
         <div class="host-panel-title">You're on the list</div>
@@ -2791,6 +2810,67 @@ window.addEventListener('scroll',function(){
       <button class="btn btn-y btn-lg" onclick="goHome()">Back to Home</button>
     </div>
 
+    <!-- Host Login -->
+    <div id="host-login-screen" class="host-screen" style="display:none">
+      <div class="card host-panel" style="max-width:420px">
+        <div class="host-panel-title">Host Login</div>
+        <div class="host-panel-sub" id="host-login-sub">Enter the email you used to sign up — we'll send you a login code.</div>
+        <div id="host-login-err" class="host-err" style="display:none"></div>
+        <input class="inp" id="host-login-email" placeholder="Email" style="margin-bottom:10px">
+        <input class="inp" id="host-login-otp" placeholder="6-digit code" maxlength="6" inputmode="numeric" style="margin-bottom:10px;display:none">
+        <button class="btn btn-y btn-md" style="width:100%" id="host-login-btn" onclick="hostLoginContinue()">Send Code</button>
+        <div style="text-align:center;margin-top:14px">
+          <a class="host-skip-link" onclick="hostGoToStep(0)">&#8592; Back</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ HOST DASHBOARD ══════════ -->
+<div id="pg-host-dashboard" class="page">
+  <header class="hdr">
+    <div class="logo-wrap" onclick="goHome()">
+      <img src="assets/logo-icon.png" class="logo-img" alt="DriveDilSe">
+      <span class="logo-brand">Drive<span class="gold">DilSe</span></span>
+    </div>
+    <nav style="display:flex;gap:10px;align-items:center">
+      <button class="btn btn-g btn-sm" onclick="hostDashboardLogout()">Log Out</button>
+    </nav>
+  </header>
+
+  <div class="host-wrap" style="align-items:stretch;max-width:760px">
+    <div style="margin-bottom:4px">
+      <div class="host-panel-title" style="font-size:1.4rem">Host Dashboard</div>
+      <div class="host-panel-sub" id="hd-greeting"></div>
+    </div>
+
+    <!-- Listing status -->
+    <div class="card host-panel" style="align-items:stretch">
+      <div class="host-panel-title" style="font-size:1rem">Your Listing</div>
+      <div id="hd-cars-list"></div>
+    </div>
+
+    <!-- Bank details -->
+    <div class="card host-panel" style="align-items:stretch">
+      <div class="host-panel-title" style="font-size:1rem">Bank Details</div>
+      <div class="host-panel-sub">Where we'll pay out your share after each booking.</div>
+      <div id="hd-bank-err" class="host-err" style="display:none"></div>
+      <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Bank details saved</div>
+      <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
+      <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
+      <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
+      <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:12px">
+      <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Bank Details</button>
+    </div>
+
+    <!-- Bookings & earnings -->
+    <div class="card host-panel" style="align-items:stretch">
+      <div class="host-panel-title" style="font-size:1rem">Bookings &amp; Earnings</div>
+      <div class="host-panel-sub" id="hd-earnings-total"></div>
+      <div id="hd-bookings-list"></div>
+    </div>
   </div>
 </div>
 
@@ -7999,15 +8079,112 @@ var _leaseCar = null, _leaseMonths = 1, _leasePriceResult = null, _leaseKmPlan =
 function leaseMonthlyEstimate(car){ return getLeaseMonthly(car, "unlimited"); }
 
 // ---- HOST & EARN signup flow ----
+var HOST_TOTAL_STEPS = 5;
 var hostStep = 0;
 var hostData = { hostId: null, hostCarId: null, program: null };
 var HOST_RING_CIRC = 326.7;
 var HOST_PROGRAM_LABELS = { assured: "Applying as: Assured Program — you keep 60%", direct: "Applying as: Direct Program — you keep 80%" };
 
+var CAR_MAKERS = {
+  "Maruti Suzuki": ["Alto K10","S-Presso","Celerio","WagonR","Swift","Baleno","Dzire","Ignis","Fronx","Ciaz","Ertiga","XL6","Brezza","Grand Vitara","Invicto","Jimny","Eeco"],
+  "Hyundai": ["Grand i10 Nios","i20","i20 N Line","Aura","Verna","Venue","Venue N Line","Creta","Alcazar","Tucson","Exter","Ioniq 5"],
+  "Tata Motors": ["Tiago","Tiago EV","Tigor","Tigor EV","Altroz","Punch","Punch EV","Nexon","Nexon EV","Harrier","Safari","Curvv","Curvv EV"],
+  "Mahindra": ["Bolero","Bolero Neo","XUV300","XUV 3XO","XUV400","Scorpio Classic","Scorpio-N","XUV700","Thar","Thar Roxx","Marazzo","KUV100","Bolero Camper"],
+  "Kia": ["Sonet","Seltos","Carens","Carnival","EV6","Syros"],
+  "Toyota": ["Glanza","Urban Cruiser Taisor","Urban Cruiser Hyryder","Innova Crysta","Innova Hycross","Fortuner","Rumion","Camry","Vellfire","Land Cruiser"],
+  "Honda": ["Amaze","City","City Hybrid","Elevate","WR-V"],
+  "Renault": ["Kwid","Triber","Kiger"],
+  "Nissan": ["Magnite","X-Trail"],
+  "Volkswagen": ["Virtus","Taigun","Tiguan"],
+  "Skoda": ["Kushaq","Slavia","Kodiaq","Superb"],
+  "MG Motor": ["Comet EV","Astor","Hector","Hector Plus","Gloster","ZS EV","Windsor EV"],
+  "Citroen": ["C3","C3 Aircross","eC3","Basalt"],
+  "Jeep": ["Compass","Meridian","Wrangler","Grand Cherokee"],
+  "Force Motors": ["Gurkha","Trax","Traveller"],
+  "Mercedes-Benz": ["A-Class Limousine","C-Class","E-Class","S-Class","GLA","GLB","GLC","GLE","GLS"],
+  "BMW": ["2 Series","3 Series","5 Series","7 Series","X1","X3","X5","X7"],
+  "Audi": ["A4","A6","Q3","Q5","Q7","Q8"],
+  "Volvo": ["XC40","XC60","XC90","S90"],
+  "Land Rover": ["Range Rover Evoque","Range Rover Velar","Defender","Discovery Sport"],
+  "Jaguar": ["XF","F-Pace"],
+  "Lexus": ["ES","NX","RX"],
+  "Porsche": ["Macan","Cayenne","Panamera"],
+  "Mini": ["Cooper","Countryman"],
+  "Isuzu": ["D-Max V-Cross","MU-X"],
+  "Datsun": ["GO","GO+","redi-GO"],
+  "Fiat": ["Linea","Punto","Abarth Punto"],
+  "Chevrolet": ["Beat","Spark","Sail","Cruze","Tavera"],
+  "Ford": ["Figo","Aspire","EcoSport","Endeavour"]
+};
+
+(function hostPopulateMakes(){
+  var sel = document.getElementById("host-car-make");
+  if(!sel) return;
+  Object.keys(CAR_MAKERS).sort().forEach(function(make){
+    var opt = document.createElement("option");
+    opt.value = make; opt.textContent = make;
+    sel.insertBefore(opt, sel.lastElementChild);
+  });
+})();
+
+function hostOnMakeChange(){
+  var make = document.getElementById("host-car-make").value;
+  var modelSel = document.getElementById("host-car-model");
+  var otherInp = document.getElementById("host-car-other-name");
+
+  if(make === "Other"){
+    modelSel.disabled = true;
+    modelSel.innerHTML = '<option value="">—</option>';
+    otherInp.style.display = "block";
+    otherInp.placeholder = "Car name (e.g. Mahindra Thar LX)";
+    return;
+  }
+  if(!make){
+    modelSel.disabled = true;
+    modelSel.innerHTML = '<option value="">Select company first</option>';
+    otherInp.style.display = "none";
+    return;
+  }
+  modelSel.disabled = false;
+  modelSel.innerHTML = '<option value="">Model</option>';
+  (CAR_MAKERS[make] || []).forEach(function(model){
+    var opt = document.createElement("option");
+    opt.value = model; opt.textContent = model;
+    modelSel.appendChild(opt);
+  });
+  var otherOpt = document.createElement("option");
+  otherOpt.value = "Other"; otherOpt.textContent = "Other / not listed";
+  modelSel.appendChild(otherOpt);
+  otherInp.style.display = "none";
+  otherInp.value = "";
+}
+
+function hostOnModelChange(){
+  var model = document.getElementById("host-car-model").value;
+  var otherInp = document.getElementById("host-car-other-name");
+  if(model === "Other"){
+    otherInp.style.display = "block";
+    otherInp.placeholder = "Model name (e.g. XUV500 W8)";
+  } else {
+    otherInp.style.display = "none";
+  }
+}
+
+function hostComposeCarName(){
+  var make = document.getElementById("host-car-make").value;
+  var model = document.getElementById("host-car-model").value;
+  var other = document.getElementById("host-car-other-name").value.trim();
+  if(make === "Other") return other;
+  if(model === "Other") return other ? (make + " " + other).trim() : "";
+  if(make && model) return (make + " " + model).trim();
+  return "";
+}
+
 function hostShowProgramChoice(){
   document.getElementById("host-step-0").style.display = "none";
   document.getElementById("host-step-shell").style.display = "none";
   document.getElementById("host-step-6").style.display = "none";
+  document.getElementById("host-login-screen").style.display = "none";
   document.getElementById("host-step-program").style.display = "flex";
   hostHideErr();
   window.scrollTo(0,0);
@@ -8023,10 +8200,12 @@ function hostChooseProgram(program){
 function showHost(){
   hostData = { hostId: null, hostCarId: null, program: null };
   document.getElementById("host-program-summary").textContent = "";
-  ["host-name","host-phone","host-email","host-city","host-car-name",
-   "host-rc-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
+  ["host-name","host-phone","host-email","host-city","host-car-other-name",
+   "host-rc-file","host-insurance-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.value = "";
   });
+  document.getElementById("host-car-make").value = "";
+  hostOnMakeChange();
   document.getElementById("host-car-category").value = "";
   document.getElementById("host-car-seats").value = 5;
   document.getElementById("host-car-fuel").value = "Petrol";
@@ -8034,6 +8213,7 @@ function showHost(){
   document.getElementById("host-consent-docs").checked = false;
   document.getElementById("host-consent-terms").checked = false;
   document.getElementById("host-step-program").style.display = "none";
+  document.getElementById("host-login-screen").style.display = "none";
   hostGoToStep(0);
   showPage("pg-host");
 }
@@ -8045,24 +8225,25 @@ function hostShowErr(msg){
 }
 
 function hostUpdateRing(step){
-  var pct = step / 6;
+  var pct = step / HOST_TOTAL_STEPS;
   document.getElementById("host-ring-fg").style.strokeDashoffset = HOST_RING_CIRC * (1 - pct);
-  document.getElementById("host-ring-num").textContent = step + "/6";
+  document.getElementById("host-ring-num").textContent = step + "/" + HOST_TOTAL_STEPS;
 }
 
 function hostGoToStep(n){
   hostStep = n;
   document.getElementById("host-step-0").style.display = (n === 0) ? "flex" : "none";
   document.getElementById("host-step-program").style.display = "none";
-  document.getElementById("host-step-shell").style.display = (n >= 1 && n <= 5) ? "flex" : "none";
-  document.getElementById("host-step-6").style.display = (n === 6) ? "flex" : "none";
-  if(n >= 1 && n <= 5){
-    for(var i = 1; i <= 5; i++){
+  document.getElementById("host-login-screen").style.display = "none";
+  document.getElementById("host-step-shell").style.display = (n >= 1 && n <= 4) ? "flex" : "none";
+  document.getElementById("host-step-6").style.display = (n === 5) ? "flex" : "none";
+  if(n >= 1 && n <= 4){
+    for(var i = 1; i <= 4; i++){
       var p = document.getElementById("host-panel-" + i);
       if(p) p.style.display = (i === n) ? "flex" : "none";
     }
     document.getElementById("host-back-btn").style.display = (n === 1) ? "none" : "inline-block";
-    document.getElementById("host-continue-btn").textContent = (n === 5) ? "Submit" : "Continue";
+    document.getElementById("host-continue-btn").textContent = (n === 4) ? "Submit" : "Continue";
   }
   hostUpdateRing(Math.max(0, n));
   hostHideErr();
@@ -8075,8 +8256,7 @@ function hostBack(){
   hostGoToStep(hostStep - 1);
 }
 
-function hostSkipRc(){ hostGoToStep(4); }
-function hostSkipPhotos(){ hostGoToStep(5); }
+function hostSkipPhotos(){ hostGoToStep(4); }
 
 async function hostContinue(){
   hostHideErr();
@@ -8088,13 +8268,16 @@ async function hostContinue(){
     var email = document.getElementById("host-email").value.trim();
     if(!name) return hostShowErr("Please enter your name.");
     if(!/^[6-9]\d{9}$/.test(phone)) return hostShowErr("Enter a valid 10-digit mobile number.");
-    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return hostShowErr("Enter a valid email, or leave it blank.");
+    if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return hostShowErr("Enter a valid email — you'll use it to log in to your Host Dashboard.");
     hostGoToStep(2);
     return;
   }
 
   if(hostStep === 2){
-    var carName = document.getElementById("host-car-name").value.trim();
+    var make = document.getElementById("host-car-make").value;
+    if(!make) return hostShowErr("Please select your car's company.");
+    if(make !== "Other" && !document.getElementById("host-car-model").value) return hostShowErr("Please select your car's model.");
+    var carName = hostComposeCarName();
     if(!carName) return hostShowErr("Please enter your car's name.");
     btn.disabled = true;
     try {
@@ -8103,7 +8286,7 @@ async function hostContinue(){
         body: JSON.stringify({
           name: document.getElementById("host-name").value.trim(),
           phone: document.getElementById("host-phone").value.trim(),
-          email: document.getElementById("host-email").value.trim() || undefined,
+          email: document.getElementById("host-email").value.trim(),
           city: document.getElementById("host-city").value.trim() || undefined,
           program: hostData.program || "direct",
           carName: carName,
@@ -8114,6 +8297,25 @@ async function hostContinue(){
         }),
       });
       hostData.hostId = resp.hostId; hostData.hostCarId = resp.hostCarId;
+
+      // RC/insurance are optional here — upload if chosen, but never block
+      // progress on a failure since both can be added later from the
+      // Host Dashboard.
+      var rcFile = document.getElementById("host-rc-file").files[0];
+      if(rcFile){
+        try {
+          var fdRc = new FormData(); fdRc.append("file", rcFile);
+          await apiFetch("/host-signup/" + hostData.hostCarId + "/rc", { method: "POST", body: fdRc });
+        } catch(e){ /* non-blocking — can upload later from dashboard */ }
+      }
+      var insFile = document.getElementById("host-insurance-file").files[0];
+      if(insFile){
+        try {
+          var fdIns = new FormData(); fdIns.append("file", insFile);
+          await apiFetch("/host-signup/" + hostData.hostCarId + "/insurance", { method: "POST", body: fdIns });
+        } catch(e){ /* non-blocking */ }
+      }
+
       hostGoToStep(3);
     } catch(e){
       hostShowErr(e.message || "Something went wrong. Please try again.");
@@ -8124,24 +8326,6 @@ async function hostContinue(){
   }
 
   if(hostStep === 3){
-    var rcFile = document.getElementById("host-rc-file").files[0];
-    if(rcFile){
-      btn.disabled = true;
-      try {
-        var fd = new FormData();
-        fd.append("file", rcFile);
-        await apiFetch("/host-signup/" + hostData.hostCarId + "/rc", { method: "POST", body: fd });
-      } catch(e){
-        btn.disabled = false;
-        return hostShowErr(e.message || "Upload failed — you can skip and send it later.");
-      }
-      btn.disabled = false;
-    }
-    hostGoToStep(4);
-    return;
-  }
-
-  if(hostStep === 4){
     var files = [0,1,2].map(function(i){ return document.getElementById("host-photo-file-"+i).files[0]; }).filter(function(f){ return f; });
     if(files.length){
       btn.disabled = true;
@@ -8155,15 +8339,207 @@ async function hostContinue(){
       }
       btn.disabled = false;
     }
-    hostGoToStep(5);
+    hostGoToStep(4);
     return;
   }
 
-  if(hostStep === 5){
+  if(hostStep === 4){
     if(!document.getElementById("host-consent-docs").checked || !document.getElementById("host-consent-terms").checked)
       return hostShowErr("Please confirm both checkboxes to continue.");
-    hostGoToStep(6);
+    hostGoToStep(5);
     return;
+  }
+}
+
+// ---- Host login + dashboard ----
+var hostAuthToken = localStorage.getItem("dds_host_token") || "";
+var hostLoginSentTo = null;
+var hostMe = null;
+
+function hostApiFetch(path, opts){
+  opts = opts || {};
+  opts.headers = opts.headers || {};
+  opts.headers["Authorization"] = "Bearer " + ANON_KEY;
+  if(hostAuthToken) opts.headers["x-host-token"] = hostAuthToken;
+  return fetch(API + path, opts).then(function(r){
+    if(!r.ok) return r.json().then(function(e){ throw new Error(e.error||"Request failed"); });
+    return r.json();
+  });
+}
+
+function hostShowLogin(){
+  document.getElementById("host-step-0").style.display = "none";
+  document.getElementById("host-step-program").style.display = "none";
+  document.getElementById("host-step-shell").style.display = "none";
+  document.getElementById("host-step-6").style.display = "none";
+  document.getElementById("host-login-screen").style.display = "flex";
+  hostLoginSentTo = null;
+  document.getElementById("host-login-email").value = "";
+  document.getElementById("host-login-email").disabled = false;
+  document.getElementById("host-login-otp").value = "";
+  document.getElementById("host-login-otp").style.display = "none";
+  document.getElementById("host-login-btn").textContent = "Send Code";
+  document.getElementById("host-login-sub").textContent = "Enter the email you used to sign up — we'll send you a login code.";
+  document.getElementById("host-login-err").style.display = "none";
+  window.scrollTo(0,0);
+}
+
+async function hostLoginContinue(){
+  var errEl = document.getElementById("host-login-err");
+  errEl.style.display = "none";
+  var btn = document.getElementById("host-login-btn");
+
+  if(!hostLoginSentTo){
+    var email = document.getElementById("host-login-email").value.trim();
+    if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      errEl.textContent = "Enter a valid email address."; errEl.style.display = "block"; return;
+    }
+    btn.disabled = true;
+    try {
+      await hostApiFetch("/host-auth/send-otp", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ email: email }),
+      });
+      hostLoginSentTo = email;
+      document.getElementById("host-login-email").disabled = true;
+      document.getElementById("host-login-otp").style.display = "block";
+      document.getElementById("host-login-sub").textContent = "Code sent to " + email + ". Enter it below.";
+      btn.textContent = "Verify Code";
+    } catch(e){
+      errEl.textContent = e.message || "Could not send code."; errEl.style.display = "block";
+    } finally { btn.disabled = false; }
+    return;
+  }
+
+  var otp = document.getElementById("host-login-otp").value.trim();
+  if(!otp){ errEl.textContent = "Enter the code."; errEl.style.display = "block"; return; }
+  btn.disabled = true;
+  try {
+    var resp = await hostApiFetch("/host-auth/verify-otp", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ email: hostLoginSentTo, otp: otp }),
+    });
+    hostAuthToken = resp.token;
+    localStorage.setItem("dds_host_token", hostAuthToken);
+    hostShowDashboard();
+  } catch(e){
+    errEl.textContent = e.message || "Invalid or expired code."; errEl.style.display = "block";
+  } finally { btn.disabled = false; }
+}
+
+function hostDashboardLogout(){
+  hostAuthToken = ""; hostMe = null;
+  localStorage.removeItem("dds_host_token");
+  goHome();
+}
+
+async function hostShowDashboard(){
+  showPage("pg-host-dashboard");
+  window.scrollTo(0,0);
+  document.getElementById("hd-greeting").textContent = "Loading…";
+  document.getElementById("hd-cars-list").innerHTML = "";
+  document.getElementById("hd-bookings-list").innerHTML = "";
+  document.getElementById("hd-earnings-total").textContent = "";
+  try {
+    var me = await hostApiFetch("/host-portal/me");
+    hostMe = me.host;
+    document.getElementById("hd-greeting").textContent = "Welcome back, " + (me.host.name || "Host") + ".";
+    document.getElementById("hd-bank-holder").value = me.host.bankAccountHolder || "";
+    document.getElementById("hd-bank-number").value = me.host.bankAccountNumber || "";
+    document.getElementById("hd-bank-ifsc").value = me.host.bankIfsc || "";
+    document.getElementById("hd-bank-upi").value = me.host.upiId || "";
+    renderHostDashCars(me.cars || []);
+    loadHostDashBookings();
+  } catch(e){
+    document.getElementById("hd-greeting").textContent = "";
+    hostApiFetch.lastError = e.message;
+    hostDashboardLogout();
+  }
+}
+
+function renderHostDashCars(cars){
+  var list = document.getElementById("hd-cars-list");
+  if(!cars.length){ list.innerHTML = '<div class="host-panel-sub">No cars on file yet.</div>'; return; }
+  list.innerHTML = cars.map(function(c){
+    var statusLabel = { draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Live", paused:"Paused", delisted:"Delisted" }[c.status] || c.status;
+    var missing = [];
+    if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
+    if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
+    if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
+    return '<div class="hd-car-card">' +
+      '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
+      '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
+      (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
+      '</div>';
+  }).join("");
+}
+
+function hostUploadDoc(carId, docType){
+  var input = document.createElement("input");
+  input.type = "file"; input.accept = "image/*,.pdf";
+  input.onchange = async function(){
+    var file = input.files[0]; if(!file) return;
+    try {
+      var fd = new FormData(); fd.append("file", file);
+      await hostApiFetch("/host-portal/cars/" + carId + "/" + docType, { method: "POST", body: fd });
+      hostShowDashboard();
+    } catch(e){ alert(e.message || "Upload failed"); }
+  };
+  input.click();
+}
+
+function hostUploadPhotos(carId){
+  var input = document.createElement("input");
+  input.type = "file"; input.accept = "image/*"; input.multiple = true;
+  input.onchange = async function(){
+    var files = Array.prototype.slice.call(input.files).slice(0, 3);
+    if(!files.length) return;
+    try {
+      var fd = new FormData();
+      files.forEach(function(f,i){ fd.append("photo"+i, f); });
+      await hostApiFetch("/host-portal/cars/" + carId + "/photos", { method: "POST", body: fd });
+      hostShowDashboard();
+    } catch(e){ alert(e.message || "Upload failed"); }
+  };
+  input.click();
+}
+
+async function hostSaveBank(){
+  var errEl = document.getElementById("hd-bank-err");
+  var okEl = document.getElementById("hd-bank-ok");
+  errEl.style.display = "none"; okEl.style.display = "none";
+  var body = {
+    accountHolder: document.getElementById("hd-bank-holder").value.trim(),
+    accountNumber: document.getElementById("hd-bank-number").value.trim(),
+    ifsc: document.getElementById("hd-bank-ifsc").value.trim(),
+    upiId: document.getElementById("hd-bank-upi").value.trim() || undefined,
+  };
+  try {
+    await hostApiFetch("/host-portal/bank", {
+      method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body),
+    });
+    okEl.style.display = "block";
+  } catch(e){
+    errEl.textContent = e.message || "Could not save bank details."; errEl.style.display = "block";
+  }
+}
+
+async function loadHostDashBookings(){
+  try {
+    var bookings = await hostApiFetch("/host-portal/bookings");
+    var total = bookings.reduce(function(sum, b){ return sum + (b.hostEarning || 0); }, 0);
+    document.getElementById("hd-earnings-total").textContent = bookings.length
+      ? "Total earned: ₹" + total.toLocaleString("en-IN") + " across " + bookings.length + " booking" + (bookings.length===1?"":"s")
+      : "No bookings yet.";
+    document.getElementById("hd-bookings-list").innerHTML = bookings.map(function(b){
+      return '<div class="hd-booking-row">' +
+        '<div><div class="hd-booking-car">'+esc(b.carName)+'</div>' +
+        '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
+        '<div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
+        '</div>';
+    }).join("");
+  } catch(e){
+    document.getElementById("hd-bookings-list").innerHTML = '<div class="host-panel-sub">Could not load bookings.</div>';
   }
 }
 

@@ -98,13 +98,18 @@ async function mapHostCar(c: Record<string, unknown>) {
       return data?.signedUrl ?? null;
     }),
   );
+  const photoPaths = (c.photo_urls as string[] | null) ?? [];
+  const photoUrls = (await Promise.all(photoPaths.map(async (path) => {
+    const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
+    return data?.signedUrl ?? null;
+  }))).filter((u): u is string => !!u);
   return {
     id: c.id, hostId: c.host_id, name: c.name, category: c.category ?? null,
     fuel: c.fuel, seats: c.seats, transmission: c.transmission, pricePerDay: c.price_per_day ?? null,
     registrationNumber: c.registration_number ?? null, plateType: c.plate_type ?? null,
     rcExpiry: c.rc_expiry ?? null, insuranceExpiry: c.insurance_expiry ?? null,
     pucExpiry: c.puc_expiry ?? null, fitnessExpiry: c.fitness_expiry ?? null,
-    rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl,
+    rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl, photoUrls,
     gpsFitted: c.gps_fitted ?? false, status: c.status,
     createdAt: c.created_at, updatedAt: c.updated_at,
   };

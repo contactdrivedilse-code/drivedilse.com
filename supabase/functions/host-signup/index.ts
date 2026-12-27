@@ -1,0 +1,131 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { json, preflight } from "../_shared/cors.ts";
+import { checkRateLimit } from "../_shared/ratelimit.ts";
+
+// Public, unauthenticated intake for the "Host & Earn" signup flow on the
+// website. Intentionally has no admin/user auth — this is a lead form, not
+// an account signup. Every row it creates lands in the existing, admin-only
+// Hosts CRM (hosts/host_cars, built in Phase A) at status 'lead'/'draft' for
+// manual review — nothing here ever becomes visible to guests.
+
+const sb = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+
+const ALLOWED_DOC_TYPES = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const ALLOWED_IMG_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const MAX_DOC_BYTES = 10 * 1024 * 1024;
+const MAX_IMG_BYTES = 5 * 1024 * 1024;
+
+function extFor(mime: string): string {
+  if (mime.includes("pdf")) return "pdf";
+  if (mime.includes("png")) return "png";
+  if (mime.includes("webp")) return "webp";
+  return "jpg";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return preflight(req);
+
+  const url  = new URL(req.url);
+  const path = url.pathname.replace("/host-signup", "") || "/";
+
+  try {
+    // POST /lead — creates the hosts + host_cars rows that back the rest of the flow
+    if (req.method === "POST" && path === "/lead") {
+      const rl = await checkRateLimit(sb, req, "host-signup", 5, 3600);
+      if (!rl.allowed) return json({ error: "Too many submissions. Please try again later." }, 429);
+
+      const body = await req.json() as Record<string, unknown>;
+      const name = String(body.name ?? "").trim();
+      const phone = String(body.phone ?? "").trim();
+      const email = body.email ? String(body.email).trim() : null;
+      const city = body.city ? String(body.city).trim() : null;
+      const carName = String(body.carName ?? "").trim();
+
+      if (!name) return json({ error: "Name is required" }, 400);
+      if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: "Enter a valid 10-digit Indian mobile number" }, 400);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Invalid email address" }, 400);
+      if (!carName) return json({ error: "Car name is required" }, 400);
+
+      const { data: host, error: hostErr } = await sb.from("hosts").insert({
+        name, phone, email, city, program: "direct", status: "lead", source: "website",
+      }).select("id").maybeSingle();
+      if (hostErr) throw hostErr;
+      const hostId = (host as Record<string, unknown>).id as string;
+
+      const seats = Number(body.seats);
+      const { data: car, error: carErr } = await sb.from("host_cars").insert({
+        host_id: hostId,
+        name: carName,
+        category: body.category ? String(body.category) : null,
+        fuel: body.fuel ? String(body.fuel) : "Petrol",
+        seats: Number.isFinite(seats) && seats > 0 ? seats : 5,
+        transmission: body.transmission ? String(body.transmission) : "Manual",
+        price_per_day: body.pricePerDay ? Number(body.pricePerDay) : null,
+        status: "draft",
+      }).select("id").maybeSingle();
+      if (carErr) throw carErr;
+      const hostCarId = (car as Record<string, unknown>).id as string;
+
+      return json({ hostId, hostCarId }, 201);
+    }
+
+    // POST /:hostCarId/rc — registration certificate upload
+    const rcMatch = path.match(/^\/([^/]+)\/rc$/);
+    if (req.method === "POST" && rcMatch) {
+      const hostCarId = rcMatch[1];
+      const { data: existing } = await sb.from("host_cars").select("id").eq("id", hostCarId).maybeSingle();
+      if (!existing) return json({ error: "Listing not found" }, 404);
+
+      const fd = await req.formData();
+      const file = fd.get("file") as File | null;
+      if (!file) return json({ error: "file is required" }, 400);
+      if (!ALLOWED_DOC_TYPES.has(file.type)) return json({ error: "Only PDF, JPEG, PNG, or WEBP accepted" }, 400);
+      if (file.size > MAX_DOC_BYTES) return json({ error: "File must be smaller than 10 MB" }, 400);
+
+      const storagePath = `${hostCarId}/rc.${extFor(file.type)}`;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
+      if (upErr) throw upErr;
+
+      await sb.from("host_cars").update({ rc_doc_url: storagePath, status: "pending_docs", updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      return json({ success: true });
+    }
+
+    // POST /:hostCarId/photos — up to 3 reference photos of the car
+    const photosMatch = path.match(/^\/([^/]+)\/photos$/);
+    if (req.method === "POST" && photosMatch) {
+      const hostCarId = photosMatch[1];
+      const { data: existing } = await sb.from("host_cars").select("photo_urls").eq("id", hostCarId).maybeSingle();
+      if (!existing) return json({ error: "Listing not found" }, 404);
+
+      const fd = await req.formData();
+      const newPaths: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const file = fd.get("photo" + i) as File | null;
+        if (!file) break;
+        if (!ALLOWED_IMG_TYPES.has(file.type)) return json({ error: `photo${i}: only JPEG, PNG, or WEBP accepted` }, 400);
+        if (file.size > MAX_IMG_BYTES) return json({ error: `photo${i}: must be smaller than 5 MB` }, 400);
+        const storagePath = `${hostCarId}/photo_${i}_${Date.now()}.${extFor(file.type)}`;
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
+        if (upErr) throw upErr;
+        newPaths.push(storagePath);
+      }
+      if (!newPaths.length) return json({ error: "At least one photo is required" }, 400);
+
+      const current = ((existing as Record<string, unknown>).photo_urls as string[]) ?? [];
+      await sb.from("host_cars").update({
+        photo_urls: [...current, ...newPaths], updated_at: new Date().toISOString(),
+      }).eq("id", hostCarId);
+      return json({ success: true, uploaded: newPaths.length });
+    }
+
+    return json({ error: "Not found" }, 404);
+  } catch (e) {
+    console.error("[500]", (e as Error).message);
+    return json({ error: "Internal server error" }, 500);
+  }
+});

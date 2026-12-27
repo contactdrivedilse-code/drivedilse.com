@@ -114,7 +114,8 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --y:#f5c518;--yd:#c9a010;--w:#fff;--ow:#faf9f6;--wg:#f4f1e8;--b:#ede9db;
-  --t:#161616;--ts:#777
+  --t:#161616;--ts:#777;
+  --navy:#1b3a63;--navy-d:#122844;--navy-l:#2f5c94
 }
 html,body{overflow-x:hidden}
 html{scroll-behavior:smooth}
@@ -169,14 +170,14 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 
 /* ---- BUTTONS ---- */
 .btn{font-family:'Inter',sans-serif;font-weight:700;border:none;cursor:pointer;border-radius:10px;transition:all .2s;text-align:center;display:inline-block}
-.btn-y{background:linear-gradient(135deg,var(--y) 0%,#e8b800 100%);color:var(--t);box-shadow:0 4px 20px rgba(245,197,24,.35);position:relative;overflow:hidden}
-.btn-y::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.25) 50%,transparent 100%);background-size:200% 100%;animation:shimmer 2.4s ease-in-out infinite}
-.btn-y:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(245,197,24,.5);filter:brightness(1.06)}
+.btn-y{background:linear-gradient(135deg,var(--navy-l) 0%,var(--navy) 100%);color:#fff;box-shadow:0 4px 20px rgba(27,58,99,.35);position:relative;overflow:hidden}
+.btn-y::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.2) 50%,transparent 100%);background-size:200% 100%;animation:shimmer 2.4s ease-in-out infinite}
+.btn-y:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(27,58,99,.5);filter:brightness(1.12)}
 .btn-g{background:#fff;color:#444;border:1.5px solid #ede9db}
-.btn-g:hover{border-color:var(--yd);color:var(--yd);background:rgba(245,197,24,.06)}
+.btn-g:hover{border-color:var(--navy);color:var(--navy);background:rgba(27,58,99,.05)}
 /* Light ghost for modals */
 .btn-g-light{background:var(--w);color:#444;border:1.5px solid var(--b)}
-.btn-g-light:hover{border-color:var(--yd);color:var(--yd)}
+.btn-g-light:hover{border-color:var(--navy);color:var(--navy)}
 .btn-green{background:#25D366;color:var(--w);box-shadow:0 4px 14px rgba(37,211,102,.3)}
 .btn-green:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .btn-gr{background:#e8e8e8;color:#999;cursor:not-allowed}

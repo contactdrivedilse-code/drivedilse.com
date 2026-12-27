@@ -1336,12 +1336,8 @@ function csTick(){
       <a class="nav-link" href="/cars" style="text-decoration:none">Fleet</a>
       <span class="nav-link" onclick="showLease()">Monthly Lease</span>
       <span class="nav-link" onclick="outstationComingSoon()" style="position:relative">Outstation Cab <span style="font-size:.52rem;font-weight:800;background:var(--y);color:#1a1407;padding:2px 6px;border-radius:10px;vertical-align:middle;letter-spacing:.5px">SOON</span></span>
-      <span class="nav-link" onclick="goTo('how-sec')">How It Works</span>
-      <span class="nav-link" onclick="goTo('faq-sec')">FAQ</span>
       <a class="nav-link" href="/policy" style="text-decoration:none">Policies</a>
-      <a class="nav-link" href="/blog" style="text-decoration:none">Blog</a>
       <span class="nav-link" onclick="showTrips()">My Trips</span>
-      <button class="btn btn-g btn-sm" id="hdr-install-btn" onclick="installPwa()" style="display:none">&#8595; Install App</button>
       <button class="btn btn-y btn-sm" id="hdr-signin-btn" onclick="openQuickLogin(renderProfile)" style="display:none">&#128274; Sign In</button>
       <button class="btn btn-g btn-sm" id="hdr-profile-btn" onclick="showProfile()" style="display:none">&#128100; My Profile</button>
       <button class="btn btn-y btn-sm mob-book-btn" onclick="goTo('search-sec')">Book Now</button>
@@ -1358,10 +1354,7 @@ function csTick(){
     <a href="/cars" class="mob-menu-link" style="text-decoration:none">Fleet</a>
     <span class="mob-menu-link" onclick="closeMobMenu();showLease()">Monthly Lease</span>
     <span class="mob-menu-link" onclick="closeMobMenu();outstationComingSoon()">🚗 Outstation Cab <span style="font-size:.6rem;font-weight:800;background:var(--y);color:#1a1407;padding:2px 7px;border-radius:10px;margin-left:4px">SOON</span></span>
-    <span class="mob-menu-link" onclick="closeMobMenu();goTo('how-sec')">How It Works</span>
-    <span class="mob-menu-link" onclick="closeMobMenu();goTo('faq-sec')">FAQ</span>
     <a href="/policy" class="mob-menu-link" style="text-decoration:none">Policies</a>
-    <a href="/blog" class="mob-menu-link" style="text-decoration:none">Blog</a>
     <span class="mob-menu-link" onclick="closeMobMenu();showTrips()">My Trips</span>
     <hr style="border:none;border-top:1px solid var(--b);margin:10px 0">
     <button class="btn btn-y btn-sm" id="mob-menu-signin-btn" onclick="closeMobMenu();openQuickLogin(renderProfile)" style="display:none;width:100%;margin-bottom:8px">&#128274; Sign In</button>
@@ -4569,9 +4562,7 @@ function initPwaInstall(){
   window.addEventListener("beforeinstallprompt", function(e){
     e.preventDefault();
     _pwaDeferredPrompt = e;
-    var hdrBtn = document.getElementById("hdr-install-btn");
-    if(hdrBtn) hdrBtn.style.display = "";
-    if(isDismissedForGood()) return; // header button still appears; banner stays hidden
+    if(isDismissedForGood()) return;
     // Chrome/Android — banner gets a real Install button instead of manual steps
     if(textEl) textEl.textContent = "Install DriveDilSe on your device for faster access — no app store needed.";
     if(actionBtn) actionBtn.style.display = "";
@@ -4598,8 +4589,6 @@ async function installPwa(){
   _pwaDeferredPrompt.prompt();
   await _pwaDeferredPrompt.userChoice;
   _pwaDeferredPrompt = null;
-  var hdrBtn = document.getElementById("hdr-install-btn");
-  if(hdrBtn) hdrBtn.style.display = "none";
   dismissIosInstallBanner();
 }
 function dismissIosInstallBanner(){

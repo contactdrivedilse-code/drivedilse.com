@@ -1946,7 +1946,7 @@ Deno.serve(async (req) => {
       }).select("*").maybeSingle();
       if (insErr) throw insErr;
 
-      await sb.from("host_cars").update({ status: "active", updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      await sb.from("host_cars").update({ status: "active", listed_car_id: carId, updated_at: new Date().toISOString() }).eq("id", hostCarId);
 
       return json({ success: true, car: mapCar(newCar as Record<string, unknown>) }, 201);
     }

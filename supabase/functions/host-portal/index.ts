@@ -43,6 +43,8 @@ function mapHost(h: Record<string, unknown>) {
     bankAccountNumber: h.bank_account_number ?? "",
     bankIfsc: h.bank_ifsc ?? "",
     upiId: h.upi_id ?? "",
+    pan: h.pan ?? "",
+    gstin: h.gstin ?? "",
     createdAt: h.created_at,
   };
 }
@@ -61,10 +63,22 @@ async function mapHostCar(c: Record<string, unknown>) {
     const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
     return data?.signedUrl ?? null;
   }))).filter((u): u is string => !!u);
+
+  const listedCarId = (c.listed_car_id as string | null) ?? null;
+  let pauses: { id: unknown; from: unknown; to: unknown; note: unknown }[] = [];
+  if (listedCarId) {
+    const { data: pauseRows } = await sb.from("car_pauses").select("*").eq("car_id", listedCarId)
+      .gt("to_date", new Date().toISOString()).order("from_date", { ascending: true });
+    pauses = (pauseRows ?? []).map((p) => {
+      const pp = p as Record<string, unknown>;
+      return { id: pp.id, from: pp.from_date, to: pp.to_date, note: pp.note };
+    });
+  }
+
   return {
     id: c.id, name: c.name, category: c.category ?? null, fuel: c.fuel,
     seats: c.seats, transmission: c.transmission, status: c.status,
-    rcDocUrl, insuranceDocUrl, photoUrls,
+    rcDocUrl, insuranceDocUrl, photoUrls, listedCarId, pauses,
   };
 }
 
@@ -93,22 +107,88 @@ Deno.serve(async (req) => {
       });
     }
 
-    // PUT /bank — update payout bank details
+    // PUT /bank — update payout bank details + PAN/GSTIN (PAN and GSTIN are
+    // both optional — most hosts are individuals without a GSTIN, and some
+    // sign up before they have their PAN handy).
     if (req.method === "PUT" && path === "/bank") {
       const body = await req.json() as Record<string, unknown>;
       const accountHolder = String(body.accountHolder ?? "").trim();
       const accountNumber = String(body.accountNumber ?? "").trim();
       const ifsc = String(body.ifsc ?? "").trim().toUpperCase();
       const upiId = body.upiId ? String(body.upiId).trim() : null;
+      const pan = body.pan ? String(body.pan).trim().toUpperCase() : null;
+      const gstin = body.gstin ? String(body.gstin).trim().toUpperCase() : null;
 
       if (!accountHolder) return json({ error: "Account holder name is required" }, 400);
       if (!/^\d{9,18}$/.test(accountNumber)) return json({ error: "Enter a valid account number (9-18 digits)" }, 400);
       if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return json({ error: "Enter a valid IFSC code" }, 400);
+      if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return json({ error: "Enter a valid 10-character PAN" }, 400);
+      if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return json({ error: "Enter a valid 15-character GSTIN" }, 400);
 
       const { error } = await sb.from("hosts").update({
         bank_account_holder: accountHolder, bank_account_number: accountNumber,
-        bank_ifsc: ifsc, upi_id: upiId, updated_at: new Date().toISOString(),
+        bank_ifsc: ifsc, upi_id: upiId, pan, gstin, updated_at: new Date().toISOString(),
       }).eq("id", hostId);
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    // POST /cars — a host already on the platform lists another car under
+    // their existing identity (no new hosts row, unlike the public signup
+    // lead form). Starts at status "draft", same as a fresh signup.
+    if (req.method === "POST" && path === "/cars") {
+      const body = await req.json() as Record<string, unknown>;
+      const name = String(body.name ?? "").trim();
+      if (!name) return json({ error: "Car name is required" }, 400);
+      const seats = Number(body.seats);
+
+      const { data: car, error } = await sb.from("host_cars").insert({
+        host_id: hostId,
+        name,
+        category: body.category ? String(body.category) : null,
+        fuel: body.fuel ? String(body.fuel) : "Petrol",
+        seats: Number.isFinite(seats) && seats > 0 ? seats : 5,
+        transmission: body.transmission ? String(body.transmission) : "Manual",
+        status: "draft",
+      }).select("*").maybeSingle();
+      if (error) throw error;
+      return json(await mapHostCar(car as Record<string, unknown>), 201);
+    }
+
+    // POST /cars/:id/pause, DELETE /cars/:id/pause/:pauseId — only once a
+    // host_cars row has a live listed_car_id (set by admin's "Approve &
+    // List") is there an actual public `cars` row to pause.
+    const pauseMatch = path.match(/^\/cars\/([^/]+)\/pause$/);
+    if (req.method === "POST" && pauseMatch) {
+      const hostCarId = pauseMatch[1];
+      const { data: hc } = await sb.from("host_cars").select("listed_car_id").eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
+      if (!hc) return json({ error: "Listing not found" }, 404);
+      const listedCarId = (hc as Record<string, unknown>).listed_car_id as string | null;
+      if (!listedCarId) return json({ error: "This car isn't listed yet — nothing to pause." }, 400);
+
+      const body = await req.json() as Record<string, unknown>;
+      const from = new Date(String(body.from ?? ""));
+      const to = new Date(String(body.to ?? ""));
+      if (isNaN(from.getTime()) || isNaN(to.getTime()) || to <= from)
+        return json({ error: "Enter a valid date range." }, 400);
+
+      const { error } = await sb.from("car_pauses").insert({
+        id: crypto.randomUUID(), car_id: listedCarId,
+        from_date: from.toISOString(), to_date: to.toISOString(), note: body.note ? String(body.note) : "",
+      });
+      if (error) throw error;
+      return json({ success: true }, 201);
+    }
+
+    const unpauseMatch = path.match(/^\/cars\/([^/]+)\/pause\/([^/]+)$/);
+    if (req.method === "DELETE" && unpauseMatch) {
+      const [, hostCarId, pauseId] = unpauseMatch;
+      const { data: hc } = await sb.from("host_cars").select("listed_car_id").eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
+      if (!hc) return json({ error: "Listing not found" }, 404);
+      const listedCarId = (hc as Record<string, unknown>).listed_car_id as string | null;
+      if (!listedCarId) return json({ error: "This car isn't listed." }, 400);
+
+      const { error } = await sb.from("car_pauses").delete().eq("id", pauseId).eq("car_id", listedCarId);
       if (error) throw error;
       return json({ success: true });
     }
@@ -185,7 +265,7 @@ Deno.serve(async (req) => {
         const row = b as Record<string, unknown>;
         const total = Number(row.total ?? 0);
         return {
-          id: row.id, bookingId: row.booking_id, carName: row.car_name,
+          id: row.id, bookingId: row.booking_id, carId: row.car_id, carName: row.car_name,
           customer: row.customer, phone: row.phone,
           pickupDate: row.pickup_date, dropDate: row.drop_date, days: row.days,
           total, status: row.status,

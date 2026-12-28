@@ -287,6 +287,7 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .hd-booking-car{font-weight:800;font-size:.86rem}
 .hd-booking-meta{font-size:.76rem;color:var(--ts)}
 .hd-booking-earning{font-weight:800;color:#1a7a3c;font-size:.92rem;white-space:nowrap}
+.hd-pause-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--yd);background:rgba(201,160,16,.08);border:1px solid rgba(201,160,16,.25);border-radius:8px;padding:8px 10px;margin-top:6px;flex-wrap:wrap}
 .host-tips{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--ts);background:var(--wg);border-radius:10px;padding:10px 12px}
 .host-skip-link{display:inline-block;margin-top:12px;font-size:.78rem;color:var(--ts);text-decoration:underline;cursor:pointer}
 .host-consent-row{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:var(--t);line-height:1.5;margin-bottom:14px;cursor:pointer}
@@ -2707,10 +2708,10 @@ window.addEventListener('scroll',function(){
       <!-- Step 2: Car Basics -->
       <div id="host-panel-2" class="card host-panel" style="display:none">
         <div class="host-panel-title">Tell Us About Your Car</div>
-        <select class="inp" id="host-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange()">
+        <select class="inp" id="host-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange('host-car')">
           <option value="">Car company</option>
         </select>
-        <select class="inp" id="host-car-model" style="margin-bottom:10px" onchange="hostOnModelChange()" disabled>
+        <select class="inp" id="host-car-model" style="margin-bottom:10px" onchange="hostOnModelChange('host-car')" disabled>
           <option value="">Select company first</option>
         </select>
         <input class="inp" id="host-car-other-name" placeholder="Car name (e.g. Mahindra Thar LX)" style="margin-bottom:10px;display:none">
@@ -2852,29 +2853,100 @@ window.addEventListener('scroll',function(){
       <div class="host-panel-sub" id="hd-greeting"></div>
     </div>
 
+    <!-- Profile completion nudge -->
+    <div id="hd-profile-score" class="card host-panel" style="align-items:stretch;display:none"></div>
+
     <!-- Listing status -->
     <div class="card host-panel" style="align-items:stretch">
-      <div class="host-panel-title" style="font-size:1rem">Your Listing</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="host-panel-title" style="font-size:1rem">Your Listing</div>
+        <a class="host-skip-link" style="margin-top:0" id="hd-add-car-toggle" onclick="hostToggleAddCar()">+ Add Another Car</a>
+      </div>
       <div id="hd-cars-list"></div>
+
+      <div id="hd-pause-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
+        <div class="host-panel-sub" style="margin-bottom:8px">Pause this listing for a date range — you won't receive new bookings for these dates, but anything already booked stays as is.</div>
+        <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <input class="inp" type="date" id="hd-pause-from" style="flex:1;min-width:130px">
+          <input class="inp" type="date" id="hd-pause-to" style="flex:1;min-width:130px">
+        </div>
+        <input class="inp" id="hd-pause-note" placeholder="Reason (optional)" style="margin-bottom:10px">
+        <div id="hd-pause-err" class="host-err" style="display:none"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-y btn-md" onclick="hostSubmitPause()">Confirm Pause</button>
+          <button class="btn btn-g btn-md" onclick="hostHidePauseForm()">Cancel</button>
+        </div>
+      </div>
+
+      <div id="hd-add-car-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
+        <select class="inp" id="hd-add-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange('hd-add-car')">
+          <option value="">Car company</option>
+        </select>
+        <select class="inp" id="hd-add-car-model" style="margin-bottom:10px" onchange="hostOnModelChange('hd-add-car')" disabled>
+          <option value="">Select company first</option>
+        </select>
+        <input class="inp" id="hd-add-car-other-name" placeholder="Car name (e.g. Mahindra Thar LX)" style="margin-bottom:10px;display:none">
+        <select class="inp" id="hd-add-car-category" style="margin-bottom:10px">
+          <option value="">Category</option>
+          <option value="compact">Compact / Hatchback</option>
+          <option value="premium">Premium Sedan</option>
+          <option value="MPV">MPV</option>
+          <option value="SUV">SUV</option>
+        </select>
+        <div style="display:flex;gap:10px;margin-bottom:10px">
+          <select class="inp" id="hd-add-car-fuel">
+            <option value="Petrol">Petrol</option>
+            <option value="Diesel">Diesel</option>
+            <option value="CNG">CNG</option>
+            <option value="Electric">Electric</option>
+          </select>
+          <select class="inp" id="hd-add-car-transmission">
+            <option value="Manual">Manual</option>
+            <option value="Automatic">Automatic</option>
+          </select>
+        </div>
+        <input class="inp" id="hd-add-car-seats" placeholder="Seats" type="number" min="2" max="10" value="5" style="margin-bottom:10px">
+        <div id="hd-add-car-err" class="host-err" style="display:none"></div>
+        <button class="btn btn-y btn-md" onclick="hostAddCar()">Add This Car</button>
+      </div>
     </div>
 
-    <!-- Bank details -->
+    <!-- Financial details -->
     <div class="card host-panel" style="align-items:stretch">
-      <div class="host-panel-title" style="font-size:1rem">Bank Details</div>
-      <div class="host-panel-sub">Where we'll pay out your share after each booking.</div>
+      <div class="host-panel-title" style="font-size:1rem">Financial Details</div>
+      <div class="host-panel-sub">PAN, GSTIN &amp; bank account — where we'll pay out your share after each booking.</div>
       <div id="hd-bank-err" class="host-err" style="display:none"></div>
-      <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Bank details saved</div>
+      <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Details saved</div>
       <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
       <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
       <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
-      <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:12px">
-      <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Bank Details</button>
+      <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:10px">
+      <input class="inp" id="hd-financial-pan" placeholder="PAN (optional)" style="margin-bottom:10px;text-transform:uppercase">
+      <input class="inp" id="hd-financial-gstin" placeholder="GSTIN (optional, if registered)" style="margin-bottom:12px;text-transform:uppercase">
+      <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
     </div>
 
     <!-- Bookings & earnings -->
     <div class="card host-panel" style="align-items:stretch">
       <div class="host-panel-title" style="font-size:1rem">Bookings &amp; Earnings</div>
       <div class="host-panel-sub" id="hd-earnings-total"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+        <select class="inp" id="hd-bookings-tab" style="max-width:160px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
+          <option value="all">All</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select class="inp" id="hd-bookings-car" style="max-width:220px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
+          <option value="all">All Cars</option>
+        </select>
+        <select class="inp" id="hd-bookings-range" style="max-width:160px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
+          <option value="all">All Time</option>
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+      </div>
       <div id="hd-bookings-list"></div>
     </div>
   </div>
@@ -8123,20 +8195,22 @@ var CAR_MAKERS = {
   "Ford": ["Figo","Aspire","EcoSport","Endeavour"]
 };
 
-(function hostPopulateMakes(){
-  var sel = document.getElementById("host-car-make");
+function hostPopulateMakesFor(prefix){
+  var sel = document.getElementById(prefix+"-make");
   if(!sel) return;
   Object.keys(CAR_MAKERS).sort().forEach(function(make){
     var opt = document.createElement("option");
     opt.value = make; opt.textContent = make;
     sel.insertBefore(opt, sel.lastElementChild);
   });
-})();
+}
+(function(){ hostPopulateMakesFor("host-car"); })();
 
-function hostOnMakeChange(){
-  var make = document.getElementById("host-car-make").value;
-  var modelSel = document.getElementById("host-car-model");
-  var otherInp = document.getElementById("host-car-other-name");
+function hostOnMakeChange(prefix){
+  prefix = prefix || "host-car";
+  var make = document.getElementById(prefix+"-make").value;
+  var modelSel = document.getElementById(prefix+"-model");
+  var otherInp = document.getElementById(prefix+"-other-name");
 
   if(make === "Other"){
     modelSel.disabled = true;
@@ -8165,9 +8239,10 @@ function hostOnMakeChange(){
   otherInp.value = "";
 }
 
-function hostOnModelChange(){
-  var model = document.getElementById("host-car-model").value;
-  var otherInp = document.getElementById("host-car-other-name");
+function hostOnModelChange(prefix){
+  prefix = prefix || "host-car";
+  var model = document.getElementById(prefix+"-model").value;
+  var otherInp = document.getElementById(prefix+"-other-name");
   if(model === "Other"){
     otherInp.style.display = "block";
     otherInp.placeholder = "Model name (e.g. XUV500 W8)";
@@ -8176,10 +8251,11 @@ function hostOnModelChange(){
   }
 }
 
-function hostComposeCarName(){
-  var make = document.getElementById("host-car-make").value;
-  var model = document.getElementById("host-car-model").value;
-  var other = document.getElementById("host-car-other-name").value.trim();
+function hostComposeCarName(prefix){
+  prefix = prefix || "host-car";
+  var make = document.getElementById(prefix+"-make").value;
+  var model = document.getElementById(prefix+"-model").value;
+  var other = document.getElementById(prefix+"-other-name").value.trim();
   if(make === "Other") return other;
   if(model === "Other") return other ? (make + " " + other).trim() : "";
   if(make && model) return (make + " " + model).trim();
@@ -8498,6 +8574,8 @@ async function hostShowDashboard(){
   document.getElementById("hd-cars-list").innerHTML = "";
   document.getElementById("hd-bookings-list").innerHTML = "";
   document.getElementById("hd-earnings-total").textContent = "";
+  hostHideAddCar();
+  hostHidePauseForm();
   try {
     var me = await hostApiFetch("/host-portal/me");
     hostMe = me.host;
@@ -8506,6 +8584,9 @@ async function hostShowDashboard(){
     document.getElementById("hd-bank-number").value = me.host.bankAccountNumber || "";
     document.getElementById("hd-bank-ifsc").value = me.host.bankIfsc || "";
     document.getElementById("hd-bank-upi").value = me.host.upiId || "";
+    document.getElementById("hd-financial-pan").value = me.host.pan || "";
+    document.getElementById("hd-financial-gstin").value = me.host.gstin || "";
+    renderHostProfileScore(me.host, me.cars || []);
     renderHostDashCars(me.cars || []);
     loadHostDashBookings();
   } catch(e){
@@ -8513,6 +8594,26 @@ async function hostShowDashboard(){
     hostApiFetch.lastError = e.message;
     hostDashboardLogout();
   }
+}
+
+function renderHostProfileScore(host, cars){
+  var box = document.getElementById("hd-profile-score");
+  var checks = [
+    { done: !!(host.bankAccountHolder && host.bankAccountNumber && host.bankIfsc), label: "Add bank details" },
+    { done: !!host.pan, label: "Add your PAN" },
+    { done: cars.some(function(c){ return c.rcDocUrl && c.insuranceDocUrl; }), label: "Upload RC & insurance" },
+    { done: cars.some(function(c){ return c.photoUrls && c.photoUrls.length; }), label: "Add car photos" },
+  ];
+  var doneCount = checks.filter(function(c){ return c.done; }).length;
+  if(doneCount === checks.length){ box.style.display = "none"; return; }
+  box.style.display = "flex";
+  box.innerHTML = '<div class="host-panel-title" style="font-size:1rem">Complete your profile — '+doneCount+'/'+checks.length+'</div>' +
+    '<div class="host-panel-sub">A complete profile helps guests trust you and book your car with confidence.</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px">' +
+    checks.filter(function(c){ return !c.done; }).map(function(c){
+      return '<a class="host-skip-link" style="margin-top:0" onclick="document.getElementById(\'hd-cars-list\').scrollIntoView({behavior:\'smooth\',block:\'center\'})">'+esc(c.label)+'</a>';
+    }).join("") +
+    '</div>';
 }
 
 function renderHostDashCars(cars){
@@ -8524,12 +8625,120 @@ function renderHostDashCars(cars){
     if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
     if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
     if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
+
+    var pauseHtml = "";
+    if(c.status === "active" && c.listedCarId){
+      if(c.pauses && c.pauses.length){
+        var p = c.pauses[0];
+        pauseHtml = '<div class="hd-pause-row">' +
+          '<div>Paused '+new Date(p.from).toLocaleDateString("en-IN")+' – '+new Date(p.to).toLocaleDateString("en-IN")+(p.note?' · '+esc(p.note):'')+'</div>' +
+          '<button class="btn btn-g btn-sm" onclick="hostRemovePause(\''+c.id+'\',\''+p.id+'\')">Remove Pause</button>' +
+          '</div>';
+      } else {
+        pauseHtml = '<button class="btn btn-g btn-sm" style="margin-top:8px" onclick="hostShowPauseForm(\''+c.id+'\')">Pause Listing</button>';
+      }
+    }
+
     return '<div class="hd-car-card">' +
       '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
       '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
       (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
+      pauseHtml +
       '</div>';
   }).join("");
+}
+
+function hostToggleAddCar(){
+  var form = document.getElementById("hd-add-car-form");
+  if(form.style.display === "none"){
+    hostEnsureAddCarMakes();
+    form.style.display = "block";
+    document.getElementById("hd-add-car-toggle").textContent = "Cancel";
+  } else {
+    hostHideAddCar();
+  }
+}
+
+function hostHideAddCar(){
+  var form = document.getElementById("hd-add-car-form");
+  if(!form) return;
+  form.style.display = "none";
+  document.getElementById("hd-add-car-toggle").textContent = "+ Add Another Car";
+}
+
+var _hdAddCarMakesPopulated = false;
+function hostEnsureAddCarMakes(){
+  if(_hdAddCarMakesPopulated) return;
+  hostPopulateMakesFor("hd-add-car");
+  _hdAddCarMakesPopulated = true;
+}
+
+async function hostAddCar(){
+  var errEl = document.getElementById("hd-add-car-err");
+  errEl.style.display = "none";
+  var make = document.getElementById("hd-add-car-make").value;
+  if(!make){ errEl.textContent = "Please select your car's company."; errEl.style.display = "block"; return; }
+  if(make !== "Other" && !document.getElementById("hd-add-car-model").value){ errEl.textContent = "Please select your car's model."; errEl.style.display = "block"; return; }
+  var carName = hostComposeCarName("hd-add-car");
+  if(!carName){ errEl.textContent = "Please enter your car's name."; errEl.style.display = "block"; return; }
+  try {
+    await hostApiFetch("/host-portal/cars", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        name: carName,
+        category: document.getElementById("hd-add-car-category").value || undefined,
+        fuel: document.getElementById("hd-add-car-fuel").value,
+        transmission: document.getElementById("hd-add-car-transmission").value,
+        seats: Number(document.getElementById("hd-add-car-seats").value) || undefined,
+      }),
+    });
+    hostShowDashboard();
+  } catch(e){
+    errEl.textContent = e.message || "Could not add car."; errEl.style.display = "block";
+  }
+}
+
+var _hdPauseTargetCarId = null;
+function hostShowPauseForm(hostCarId){
+  _hdPauseTargetCarId = hostCarId;
+  document.getElementById("hd-pause-from").value = "";
+  document.getElementById("hd-pause-to").value = "";
+  document.getElementById("hd-pause-note").value = "";
+  document.getElementById("hd-pause-err").style.display = "none";
+  var form = document.getElementById("hd-pause-form");
+  form.style.display = "block";
+  form.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function hostHidePauseForm(){
+  _hdPauseTargetCarId = null;
+  var form = document.getElementById("hd-pause-form");
+  if(form) form.style.display = "none";
+}
+
+async function hostSubmitPause(){
+  var errEl = document.getElementById("hd-pause-err");
+  errEl.style.display = "none";
+  var from = document.getElementById("hd-pause-from").value;
+  var to = document.getElementById("hd-pause-to").value;
+  if(!from || !to){ errEl.textContent = "Pick both dates."; errEl.style.display = "block"; return; }
+  try {
+    await hostApiFetch("/host-portal/cars/" + _hdPauseTargetCarId + "/pause", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ from: from, to: to, note: document.getElementById("hd-pause-note").value.trim() || undefined }),
+    });
+    hostShowDashboard();
+  } catch(e){
+    errEl.textContent = e.message || "Could not pause listing."; errEl.style.display = "block";
+  }
+}
+
+async function hostRemovePause(hostCarId, pauseId){
+  if(!confirm("Remove this pause? The car will become bookable again for these dates.")) return;
+  try {
+    await hostApiFetch("/host-portal/cars/" + hostCarId + "/pause/" + pauseId, { method: "DELETE" });
+    hostShowDashboard();
+  } catch(e){ alert(e.message || "Could not remove pause."); }
 }
 
 function hostUploadDoc(carId, docType){
@@ -8571,6 +8780,8 @@ async function hostSaveBank(){
     accountNumber: document.getElementById("hd-bank-number").value.trim(),
     ifsc: document.getElementById("hd-bank-ifsc").value.trim(),
     upiId: document.getElementById("hd-bank-upi").value.trim() || undefined,
+    pan: document.getElementById("hd-financial-pan").value.trim() || undefined,
+    gstin: document.getElementById("hd-financial-gstin").value.trim() || undefined,
   };
   try {
     await hostApiFetch("/host-portal/bank", {
@@ -8582,23 +8793,56 @@ async function hostSaveBank(){
   }
 }
 
+var _hdBookingsAll = [];
+
 async function loadHostDashBookings(){
   try {
-    var bookings = await hostApiFetch("/host-portal/bookings");
-    var total = bookings.reduce(function(sum, b){ return sum + (b.hostEarning || 0); }, 0);
-    document.getElementById("hd-earnings-total").textContent = bookings.length
-      ? "Total earned: ₹" + total.toLocaleString("en-IN") + " across " + bookings.length + " booking" + (bookings.length===1?"":"s")
-      : "No bookings yet.";
-    document.getElementById("hd-bookings-list").innerHTML = bookings.map(function(b){
-      return '<div class="hd-booking-row">' +
-        '<div><div class="hd-booking-car">'+esc(b.carName)+'</div>' +
-        '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
-        '<div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
-        '</div>';
-    }).join("");
+    _hdBookingsAll = await hostApiFetch("/host-portal/bookings");
+    var carSel = document.getElementById("hd-bookings-car");
+    var seen = {};
+    carSel.innerHTML = '<option value="all">All Cars</option>';
+    _hdBookingsAll.forEach(function(b){
+      if(!seen[b.carId]){
+        seen[b.carId] = true;
+        var opt = document.createElement("option");
+        opt.value = b.carId; opt.textContent = b.carName;
+        carSel.appendChild(opt);
+      }
+    });
+    renderHostDashBookings();
   } catch(e){
     document.getElementById("hd-bookings-list").innerHTML = '<div class="host-panel-sub">Could not load bookings.</div>';
   }
+}
+
+function renderHostDashBookings(){
+  var tab = document.getElementById("hd-bookings-tab").value;
+  var carId = document.getElementById("hd-bookings-car").value;
+  var range = document.getElementById("hd-bookings-range").value;
+  var cutoff = range === "all" ? null : Date.now() - Number(range) * 86400000;
+
+  var filtered = _hdBookingsAll.filter(function(b){
+    if(carId !== "all" && b.carId !== carId) return false;
+    if(cutoff !== null && new Date(b.pickupDate).getTime() < cutoff) return false;
+    if(tab === "upcoming") return b.status === "confirmed" || b.status === "pending" || b.status === "pending_kyc";
+    if(tab === "ongoing") return b.status === "active";
+    if(tab === "completed") return b.status === "completed";
+    if(tab === "cancelled") return b.status === "cancelled" || b.status === "no_show";
+    return true;
+  });
+
+  var total = filtered.reduce(function(sum, b){ return sum + (b.hostEarning || 0); }, 0);
+  document.getElementById("hd-earnings-total").textContent = filtered.length
+    ? "Total earned: ₹" + total.toLocaleString("en-IN") + " across " + filtered.length + " booking" + (filtered.length===1?"":"s")
+    : "No bookings match this filter.";
+
+  document.getElementById("hd-bookings-list").innerHTML = filtered.map(function(b){
+    return '<div class="hd-booking-row">' +
+      '<div><div class="hd-booking-car">'+esc(b.carName)+'</div>' +
+      '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
+      '<div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
+      '</div>';
+  }).join("");
 }
 
 function showLease(){

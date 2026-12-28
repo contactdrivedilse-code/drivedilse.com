@@ -66,6 +66,9 @@ async function mapHostCar(c: Record<string, unknown>) {
 
   const listedCarId = (c.listed_car_id as string | null) ?? null;
   let pauses: { id: unknown; from: unknown; to: unknown; note: unknown }[] = [];
+  let rating: number | null = null;
+  let reviewCount = 0;
+  let cancellationRate90d: number | null = null;
   if (listedCarId) {
     const { data: pauseRows } = await sb.from("car_pauses").select("*").eq("car_id", listedCarId)
       .gt("to_date", new Date().toISOString()).order("from_date", { ascending: true });
@@ -73,13 +76,30 @@ async function mapHostCar(c: Record<string, unknown>) {
       const pp = p as Record<string, unknown>;
       return { id: pp.id, from: pp.from_date, to: pp.to_date, note: pp.note };
     });
+
+    const { data: reviewRows } = await sb.from("car_reviews").select("rating").eq("car_id", listedCarId);
+    const ratings = (reviewRows ?? []).map((r) => (r as Record<string, unknown>).rating as number);
+    reviewCount = ratings.length;
+    rating = reviewCount ? Math.round((ratings.reduce((s, r) => s + r, 0) / reviewCount) * 10) / 10 : null;
+
+    const since90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: bkRows } = await sb.from("bookings").select("status").eq("car_id", listedCarId).gte("created_at", since90);
+    const rows90 = bkRows ?? [];
+    const cancelled90 = rows90.filter((b) => {
+      const s = (b as Record<string, unknown>).status;
+      return s === "cancelled" || s === "no_show";
+    }).length;
+    cancellationRate90d = rows90.length ? Math.round((cancelled90 / rows90.length) * 1000) / 10 : 0;
   }
 
   return {
     id: c.id, name: c.name, category: c.category ?? null, fuel: c.fuel,
     seats: c.seats, transmission: c.transmission, status: c.status,
+    registrationNumber: c.registration_number ?? null,
     rcDocUrl, insuranceDocUrl, photoUrls, listedCarId, pauses,
     unlistRequestedAt: c.unlist_requested_at ?? null,
+    pickupAddress: c.pickup_address ?? null,
+    rating, reviewCount, cancellationRate90d,
   };
 }
 
@@ -154,6 +174,44 @@ Deno.serve(async (req) => {
       }).select("*").maybeSingle();
       if (error) throw error;
       return json(await mapHostCar(car as Record<string, unknown>), 201);
+    }
+
+    // PUT /cars/:id — edit a car's own details. Pickup address is always
+    // editable (host-only info, never shown to guests). Name/category/
+    // fuel/seats/transmission are only editable before the car has a real
+    // public listing — once it's live those changes need to go through
+    // admin, since guests may already be looking at the listed version.
+    const carEditMatch = path.match(/^\/cars\/([^/]+)$/);
+    if (req.method === "PUT" && carEditMatch) {
+      const hostCarId = carEditMatch[1];
+      const { data: hc } = await sb.from("host_cars").select("listed_car_id").eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
+      if (!hc) return json({ error: "Listing not found" }, 404);
+      const listedCarId = (hc as Record<string, unknown>).listed_car_id as string | null;
+
+      const body = await req.json() as Record<string, unknown>;
+      const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (body.pickupAddress !== undefined) upd.pickup_address = body.pickupAddress ? String(body.pickupAddress).trim() : null;
+
+      const wantsIdentityChange = ["name", "category", "fuel", "seats", "transmission"].some((k) => body[k] !== undefined);
+      if (wantsIdentityChange) {
+        if (listedCarId) return json({ error: "This car is already listed — contact support to change these details." }, 400);
+        if (body.name !== undefined) {
+          const name = String(body.name).trim();
+          if (!name) return json({ error: "Car name is required" }, 400);
+          upd.name = name;
+        }
+        if (body.category !== undefined) upd.category = body.category ? String(body.category) : null;
+        if (body.fuel !== undefined) upd.fuel = String(body.fuel);
+        if (body.transmission !== undefined) upd.transmission = String(body.transmission);
+        if (body.seats !== undefined) {
+          const seats = Number(body.seats);
+          upd.seats = Number.isFinite(seats) && seats > 0 ? seats : 5;
+        }
+      }
+
+      const { data, error } = await sb.from("host_cars").update(upd).eq("id", hostCarId).select("*").maybeSingle();
+      if (error) throw error;
+      return json(await mapHostCar(data as Record<string, unknown>));
     }
 
     // POST /cars/:id/pause, DELETE /cars/:id/pause/:pauseId — only once a

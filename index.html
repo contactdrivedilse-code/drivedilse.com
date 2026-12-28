@@ -301,6 +301,31 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .hd-pill-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:10px 0}
 .hd-pill-tab{flex:0 0 auto;padding:7px 16px;border-radius:999px;border:1px solid var(--b);background:var(--w);font-size:.78rem;font-weight:700;color:var(--t);cursor:pointer;white-space:nowrap;font-family:inherit}
 .hd-pill-tab.active{background:#1a7a3c;color:#fff;border-color:#1a7a3c}
+
+/* Host dashboard — car detail overlay */
+.hd-detail-overlay{display:none;position:fixed;inset:0;background:var(--w);z-index:200;overflow-y:auto}
+.hd-detail-overlay.open{display:block}
+.hd-detail-back{display:flex;align-items:center;gap:10px;padding:18px 20px 4px;cursor:pointer;font-weight:700;font-size:1.3rem}
+.hd-detail-body{max-width:640px;margin:0 auto;padding:10px 20px 40px}
+.hd-detail-reg{font-size:.82rem;color:var(--ts);letter-spacing:.5px}
+.hd-detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 0 10px}
+.hd-detail-name{font-family:'Montserrat',sans-serif;font-weight:900;font-size:1.3rem;line-height:1.25}
+.hd-rating-badge{background:#1a7a3c;color:#fff;border-radius:8px;padding:5px 10px;font-weight:800;font-size:.84rem;text-align:center;white-space:nowrap}
+.hd-rating-badge .hd-review-count{display:block;font-weight:700;font-size:.7rem;color:var(--t);background:var(--w);border:1px solid var(--b);border-radius:8px;margin-top:4px;padding:3px 8px}
+.hd-tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hd-tag-chip{background:var(--wg);border:1px solid var(--b);border-radius:8px;padding:6px 12px;font-size:.8rem;font-weight:600}
+.hd-detail-address{font-size:.86rem;color:var(--yd);margin-bottom:14px;line-height:1.5}
+.hd-cover-photo{width:100%;height:180px;border-radius:12px;overflow:hidden;position:relative;margin-bottom:8px;display:block;background:var(--wg)}
+.hd-cover-photo img{width:100%;height:100%;object-fit:cover}
+.hd-cover-label{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.75);color:#fff;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:6px}
+.hd-thumb-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:14px}
+.hd-thumb-strip a,.hd-thumb-strip .hd-photo-add{flex:0 0 68px;width:68px;height:68px;border-radius:10px;overflow:hidden;display:block}
+.hd-thumb-strip img{width:100%;height:100%;object-fit:cover}
+.hd-photo-add{background:var(--wg);border:1px dashed var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ts);font-size:1.4rem}
+.hd-action-row{display:flex;gap:10px;margin:4px 0 16px;flex-wrap:wrap}
+.hd-action-row .btn{flex:1;font-size:.78rem;padding:10px 8px;min-width:100px}
+.hd-analytics-box{border-top:1px solid var(--b);margin-top:16px;padding-top:14px}
+.hd-analytics-stat{font-size:1.6rem;font-weight:900;color:#dc2626}
 .host-tips{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--ts);background:var(--wg);border-radius:10px;padding:10px 12px}
 .host-skip-link{display:inline-block;margin-top:12px;font-size:.78rem;color:var(--ts);text-decoration:underline;cursor:pointer}
 .host-consent-row{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:var(--t);line-height:1.5;margin-bottom:14px;cursor:pointer}
@@ -2998,6 +3023,11 @@ window.addEventListener('scroll',function(){
       Profile
     </button>
   </nav>
+
+  <div class="hd-detail-overlay" id="hd-detail-overlay">
+    <div class="hd-detail-back" onclick="hostCloseCarDetail()">&#8592;</div>
+    <div class="hd-detail-body" id="hd-detail-body"></div>
+  </div>
 </div>
 
 <!-- ══════════ CAR DETAIL ══════════ -->
@@ -8715,6 +8745,11 @@ async function hostShowDashboard(){
     renderHostDashCars(hostCars);
     renderHdHomeListing();
     loadHostDashBookings();
+    if(_hdDetailOpenCarId){
+      var freshDetailCar = hostCars.filter(function(x){ return x.id === _hdDetailOpenCarId; })[0];
+      if(freshDetailCar) document.getElementById("hd-detail-body").innerHTML = hostRenderCarDetailHtml(freshDetailCar);
+      else hostCloseCarDetail();
+    }
   } catch(e){
     document.getElementById("hd-greeting").textContent = "";
     hostApiFetch.lastError = e.message;
@@ -8782,8 +8817,179 @@ function renderHostDashCars(cars){
   var list = document.getElementById("hd-cars-list");
   if(!cars.length){ list.innerHTML = '<div class="host-panel-sub">No cars on file yet.</div>'; return; }
   list.innerHTML = cars.map(function(c){
-    return '<div class="hd-car-card">' + renderHdCarBodyHtml(c, false) + '</div>';
+    return '<div class="hd-car-card">' + renderHdCarBodyHtml(c, false) +
+      '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="hostShowCarDetail(\''+c.id+'\')">View Details &rarr;</button>' +
+    '</div>';
   }).join("");
+}
+
+var _hdDetailOpenCarId = null;
+function hostShowCarDetail(carId){
+  var c = hostCars.filter(function(x){ return x.id === carId; })[0];
+  if(!c) return;
+  _hdDetailOpenCarId = carId;
+  document.getElementById("hd-detail-body").innerHTML = hostRenderCarDetailHtml(c);
+  document.getElementById("hd-detail-overlay").classList.add("open");
+  window.scrollTo(0,0);
+}
+
+function hostCloseCarDetail(){
+  _hdDetailOpenCarId = null;
+  document.getElementById("hd-detail-overlay").classList.remove("open");
+}
+
+function hostRenderCarDetailHtml(c){
+  var statusLabel = { draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Live", paused:"Paused", delisted:"Delisted" }[c.status] || c.status;
+  var photos = c.photoUrls || [];
+  var cover = photos[0];
+  var rest = photos.slice(1);
+
+  var ratingHtml = (c.rating != null)
+    ? '<div class="hd-rating-badge">&#9733; '+c.rating.toFixed(1)+'<span class="hd-review-count">'+c.reviewCount+' Review'+(c.reviewCount!==1?'s':'')+'</span></div>'
+    : '';
+
+  var galleryHtml = cover
+    ? '<a href="'+cover+'" target="_blank" rel="noopener" class="hd-cover-photo"><span class="hd-cover-label">Cover Photo</span><img src="'+cover+'"></a>' +
+      '<div class="hd-thumb-strip">' +
+        rest.map(function(u){ return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'"></a>'; }).join("") +
+        '<div class="hd-photo-add" onclick="hostUploadPhotos(\''+c.id+'\')">+</div>' +
+      '</div>'
+    : '<div class="hd-photo-add" style="height:100px;margin-bottom:14px" onclick="hostUploadPhotos(\''+c.id+'\')">+ Add Photos</div>';
+
+  var missing = [];
+  if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
+  if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
+
+  var addressHtml = c.pickupAddress
+    ? '<div class="hd-detail-address">&#128205; '+esc(c.pickupAddress)+'</div>'
+    : '';
+
+  var actionsHtml = '<div class="hd-action-row"><button class="btn btn-g btn-sm" onclick="hostToggleEditCar(\''+c.id+'\')">Edit Details</button>';
+  if(c.status === "active" && c.listedCarId){
+    if(c.pauses && c.pauses.length){
+      actionsHtml += '<button class="btn btn-g btn-sm" onclick="hostRemovePause(\''+c.id+'\',\''+c.pauses[0].id+'\')">Resume</button>';
+    } else {
+      actionsHtml += '<button class="btn btn-g btn-sm" onclick="hostToggleDetailPauseForm(\''+c.id+'\')">Pause</button>';
+    }
+    if(c.unlistRequestedAt){
+      actionsHtml += '<button class="btn btn-g btn-sm" disabled style="opacity:.6">Unlisting Requested</button>';
+    } else {
+      actionsHtml += '<button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:none" onclick="hostRequestUnlist(\''+c.id+'\')">Unlist</button>';
+    }
+  }
+  actionsHtml += '</div>';
+
+  var analyticsHtml = (c.listedCarId && c.cancellationRate90d != null)
+    ? '<div class="hd-analytics-box">' +
+        '<div class="host-panel-title" style="font-size:.88rem;margin-bottom:10px">Analytics (Last 90 days)</div>' +
+        '<div class="hd-analytics-stat">'+c.cancellationRate90d+'%</div>' +
+        '<div class="host-panel-sub" style="margin-bottom:0">Cancellation Rate</div>' +
+      '</div>'
+    : '';
+
+  return '<div class="hd-detail-reg">'+esc(c.registrationNumber || "No registration number yet")+'</div>' +
+    '<div class="hd-detail-top"><div class="hd-detail-name">'+esc(c.name)+'</div>'+ratingHtml+'</div>' +
+    '<div class="hd-tag-row">' +
+      '<span class="hd-tag-chip">&#9981; '+esc(c.fuel||"\u2014")+'</span>' +
+      '<span class="hd-tag-chip">&#9881; '+esc(c.transmission||"\u2014")+'</span>' +
+      '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span>' +
+    '</div>' +
+    addressHtml +
+    galleryHtml +
+    (missing.length ? '<div class="hd-doc-row" style="margin-bottom:10px">'+missing.join(' &middot; ')+'</div>' : '') +
+    actionsHtml +
+    hostEditCarFormHtml(c) +
+    hostDetailPauseFormHtml(c) +
+    analyticsHtml;
+}
+
+function hostDetailPauseFormHtml(c){
+  return '<div id="hd-detail-pause-form-'+c.id+'" style="display:none;border-top:1px solid var(--b);padding-top:12px;margin-top:4px">' +
+    '<div class="host-panel-sub" style="margin-bottom:8px">Pause this listing for a date range \u2014 you won\u2019t receive new bookings for these dates, but anything already booked stays as is.</div>' +
+    '<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">' +
+      '<input class="inp" type="date" id="hd-detail-pause-from-'+c.id+'" style="flex:1;min-width:130px">' +
+      '<input class="inp" type="date" id="hd-detail-pause-to-'+c.id+'" style="flex:1;min-width:130px">' +
+    '</div>' +
+    '<input class="inp" id="hd-detail-pause-note-'+c.id+'" placeholder="Reason (optional)" style="margin-bottom:10px">' +
+    '<div id="hd-detail-pause-err-'+c.id+'" class="host-err" style="display:none"></div>' +
+    '<div style="display:flex;gap:8px">' +
+      '<button class="btn btn-y btn-md" onclick="hostSubmitDetailPause(\''+c.id+'\')">Confirm Pause</button>' +
+      '<button class="btn btn-g btn-md" onclick="hostToggleDetailPauseForm(\''+c.id+'\')">Cancel</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function hostToggleDetailPauseForm(carId){
+  var form = document.getElementById("hd-detail-pause-form-"+carId);
+  if(!form) return;
+  form.style.display = (form.style.display === "none") ? "block" : "none";
+}
+
+async function hostSubmitDetailPause(carId){
+  var errEl = document.getElementById("hd-detail-pause-err-"+carId);
+  errEl.style.display = "none";
+  var from = document.getElementById("hd-detail-pause-from-"+carId).value;
+  var to = document.getElementById("hd-detail-pause-to-"+carId).value;
+  if(!from || !to){ errEl.textContent = "Pick both dates."; errEl.style.display = "block"; return; }
+  try {
+    await hostApiFetch("/host-portal/cars/" + carId + "/pause", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ from: from, to: to, note: document.getElementById("hd-detail-pause-note-"+carId).value.trim() || undefined }),
+    });
+    hostShowDashboard();
+  } catch(e){ errEl.textContent = e.message || "Could not pause listing."; errEl.style.display = "block"; }
+}
+
+function hostEditCarFormHtml(c){
+  var locked = !!c.listedCarId;
+  return '<div id="hd-edit-car-form-'+c.id+'" style="display:none;border-top:1px solid var(--b);padding-top:12px;margin-top:4px">' +
+    (locked ? '<div class="host-panel-sub">This car is already listed \u2014 name, category, fuel, seats and transmission can only be changed by support. You can still update the pickup location below.</div>' : '') +
+    '<input class="inp" id="hd-edit-name-'+c.id+'" value="'+esc(c.name)+'" placeholder="Car name" style="margin-bottom:10px"'+(locked?' disabled':'')+'>' +
+    '<select class="inp" id="hd-edit-category-'+c.id+'" style="margin-bottom:10px"'+(locked?' disabled':'')+'>' +
+      ['','compact','premium','MPV','SUV'].map(function(v){ return '<option value="'+v+'"'+(c.category===v?' selected':'')+'>'+(v||'Category')+'</option>'; }).join("") +
+    '</select>' +
+    '<div style="display:flex;gap:10px;margin-bottom:10px">' +
+      '<select class="inp" id="hd-edit-fuel-'+c.id+'"'+(locked?' disabled':'')+'>' +
+        ['Petrol','Diesel','CNG','Electric'].map(function(v){ return '<option value="'+v+'"'+(c.fuel===v?' selected':'')+'>'+v+'</option>'; }).join("") +
+      '</select>' +
+      '<select class="inp" id="hd-edit-transmission-'+c.id+'"'+(locked?' disabled':'')+'>' +
+        ['Manual','Automatic'].map(function(v){ return '<option value="'+v+'"'+(c.transmission===v?' selected':'')+'>'+v+'</option>'; }).join("") +
+      '</select>' +
+    '</div>' +
+    '<input class="inp" id="hd-edit-seats-'+c.id+'" type="number" min="2" max="10" value="'+(c.seats||5)+'" placeholder="Seats" style="margin-bottom:10px"'+(locked?' disabled':'')+'>' +
+    '<input class="inp" id="hd-edit-address-'+c.id+'" value="'+esc(c.pickupAddress||"")+'" placeholder="Pickup location / address" style="margin-bottom:10px">' +
+    '<div id="hd-edit-car-err-'+c.id+'" class="host-err" style="display:none"></div>' +
+    '<div style="display:flex;gap:8px">' +
+      '<button class="btn btn-y btn-md" onclick="hostSaveCarDetails(\''+c.id+'\')">Save</button>' +
+      '<button class="btn btn-g btn-md" onclick="hostToggleEditCar(\''+c.id+'\')">Cancel</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function hostToggleEditCar(carId){
+  var form = document.getElementById("hd-edit-car-form-"+carId);
+  if(!form) return;
+  form.style.display = (form.style.display === "none") ? "block" : "none";
+}
+
+async function hostSaveCarDetails(carId){
+  var errEl = document.getElementById("hd-edit-car-err-"+carId);
+  errEl.style.display = "none";
+  var body = { pickupAddress: document.getElementById("hd-edit-address-"+carId).value.trim() || null };
+  var nameInp = document.getElementById("hd-edit-name-"+carId);
+  if(!nameInp.disabled){
+    var name = nameInp.value.trim();
+    if(!name){ errEl.textContent = "Car name can't be empty."; errEl.style.display = "block"; return; }
+    body.name = name;
+    body.category = document.getElementById("hd-edit-category-"+carId).value || null;
+    body.fuel = document.getElementById("hd-edit-fuel-"+carId).value;
+    body.transmission = document.getElementById("hd-edit-transmission-"+carId).value;
+    body.seats = parseInt(document.getElementById("hd-edit-seats-"+carId).value, 10) || 5;
+  }
+  try {
+    await hostApiFetch("/host-portal/cars/" + carId, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    hostShowDashboard();
+  } catch(e){ errEl.textContent = e.message || "Could not save."; errEl.style.display = "block"; }
 }
 
 var _hdHomeSelectedCarId = null;

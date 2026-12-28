@@ -288,6 +288,19 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .hd-booking-meta{font-size:.76rem;color:var(--ts)}
 .hd-booking-earning{font-weight:800;color:#1a7a3c;font-size:.92rem;white-space:nowrap}
 .hd-pause-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--yd);background:rgba(201,160,16,.08);border:1px solid rgba(201,160,16,.25);border-radius:8px;padding:8px 10px;margin-top:6px;flex-wrap:wrap}
+.hd-tab-panel{display:none}
+.hd-tab-panel.active{display:block}
+.hd-bottomnav{position:fixed;left:0;right:0;bottom:0;background:var(--w);border-top:1px solid var(--b);display:flex;z-index:40;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+.hd-nav-btn{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;font-size:.64rem;font-weight:700;color:var(--ts);cursor:pointer;font-family:inherit}
+.hd-nav-btn svg{width:21px;height:21px}
+.hd-nav-btn.active{color:#1a7a3c}
+.hd-nudge-card{background:linear-gradient(135deg,#1c1c1c,#3a2f0a 65%,#c9a010);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.hd-nudge-card .host-panel-title,.hd-nudge-card .host-panel-sub{color:#fff}
+.hd-nudge-card .host-panel-sub{color:rgba(255,255,255,.8)}
+.hd-nudge-card .host-skip-link{color:#fff;opacity:.9}
+.hd-pill-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:10px 0}
+.hd-pill-tab{flex:0 0 auto;padding:7px 16px;border-radius:999px;border:1px solid var(--b);background:var(--w);font-size:.78rem;font-weight:700;color:var(--t);cursor:pointer;white-space:nowrap;font-family:inherit}
+.hd-pill-tab.active{background:#1a7a3c;color:#fff;border-color:#1a7a3c}
 .host-tips{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--ts);background:var(--wg);border-radius:10px;padding:10px 12px}
 .host-skip-link{display:inline-block;margin-top:12px;font-size:.78rem;color:var(--ts);text-decoration:underline;cursor:pointer}
 .host-consent-row{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:var(--t);line-height:1.5;margin-bottom:14px;cursor:pointer}
@@ -2842,41 +2855,74 @@ window.addEventListener('scroll',function(){
       <img src="assets/logo-icon.png" class="logo-img" alt="DriveDilSe">
       <span class="logo-brand">Drive<span class="gold">DilSe</span></span>
     </div>
-    <nav style="display:flex;gap:10px;align-items:center">
-      <button class="btn btn-g btn-sm" onclick="hostDashboardLogout()">Log Out</button>
-    </nav>
   </header>
 
-  <div class="host-wrap" style="align-items:stretch;max-width:760px">
-    <div style="margin-bottom:4px">
-      <div class="host-panel-title" style="font-size:1.4rem">Host Dashboard</div>
-      <div class="host-panel-sub" id="hd-greeting"></div>
+  <div class="host-wrap" style="align-items:stretch;max-width:760px;padding-bottom:90px">
+
+    <!-- HOME -->
+    <div id="hd-tab-home" class="hd-tab-panel active">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px">
+        <div>
+          <div class="host-panel-title" style="font-size:1.4rem">Host Dashboard</div>
+          <div class="host-panel-sub" id="hd-greeting"></div>
+        </div>
+        <button class="btn btn-g btn-sm" id="hd-home-earnings-btn" style="white-space:nowrap" onclick="hostSwitchTab('bookings')">₹ Earnings</button>
+      </div>
+
+      <div id="hd-profile-score" class="hd-nudge-card" style="display:none"></div>
+
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Your Listing</div>
+        <div id="hd-home-car-switcher" style="margin-bottom:10px;display:none"></div>
+        <div id="hd-home-car-status"></div>
+
+        <div id="hd-pause-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
+          <div class="host-panel-sub" style="margin-bottom:8px">Pause this listing for a date range — you won't receive new bookings for these dates, but anything already booked stays as is.</div>
+          <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+            <input class="inp" type="date" id="hd-pause-from" style="flex:1;min-width:130px">
+            <input class="inp" type="date" id="hd-pause-to" style="flex:1;min-width:130px">
+          </div>
+          <input class="inp" id="hd-pause-note" placeholder="Reason (optional)" style="margin-bottom:10px">
+          <div id="hd-pause-err" class="host-err" style="display:none"></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-y btn-md" onclick="hostSubmitPause()">Confirm Pause</button>
+            <button class="btn btn-g btn-md" onclick="hostHidePauseForm()">Cancel</button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- Profile completion nudge -->
-    <div id="hd-profile-score" class="card host-panel" style="align-items:stretch;display:none"></div>
+    <!-- BOOKINGS -->
+    <div id="hd-tab-bookings" class="hd-tab-panel">
+      <div class="host-panel-title" style="font-size:1.4rem;margin-bottom:4px">Bookings</div>
+      <div class="host-panel-sub" id="hd-earnings-total"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+        <select class="inp" id="hd-bookings-car" style="max-width:220px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
+          <option value="all">All Cars</option>
+        </select>
+        <select class="inp" id="hd-bookings-range" style="max-width:160px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
+          <option value="all">All Time</option>
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+      </div>
+      <div class="hd-pill-tabs" id="hd-bookings-pills">
+        <button class="hd-pill-tab active" id="hd-pill-all" data-val="all" onclick="hostSetBookingsTab('all',this)">All</button>
+        <button class="hd-pill-tab" id="hd-pill-upcoming" data-val="upcoming" onclick="hostSetBookingsTab('upcoming',this)">Upcoming</button>
+        <button class="hd-pill-tab" id="hd-pill-ongoing" data-val="ongoing" onclick="hostSetBookingsTab('ongoing',this)">Ongoing</button>
+        <button class="hd-pill-tab" id="hd-pill-completed" data-val="completed" onclick="hostSetBookingsTab('completed',this)">Completed</button>
+        <button class="hd-pill-tab" id="hd-pill-cancelled" data-val="cancelled" onclick="hostSetBookingsTab('cancelled',this)">Cancelled</button>
+      </div>
+      <div id="hd-bookings-list"></div>
+    </div>
 
-    <!-- Listing status -->
-    <div class="card host-panel" style="align-items:stretch">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="host-panel-title" style="font-size:1rem">Your Listing</div>
-        <a class="host-skip-link" style="margin-top:0" id="hd-add-car-toggle" onclick="hostToggleAddCar()">+ Add Another Car</a>
+    <!-- MY CARS -->
+    <div id="hd-tab-mycars" class="hd-tab-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="host-panel-title" style="font-size:1.4rem;margin-bottom:0">My Cars</div>
+        <a class="host-skip-link" style="margin-top:0" id="hd-add-car-toggle" onclick="hostToggleAddCar()">+ Add Car</a>
       </div>
       <div id="hd-cars-list"></div>
-
-      <div id="hd-pause-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
-        <div class="host-panel-sub" style="margin-bottom:8px">Pause this listing for a date range — you won't receive new bookings for these dates, but anything already booked stays as is.</div>
-        <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-          <input class="inp" type="date" id="hd-pause-from" style="flex:1;min-width:130px">
-          <input class="inp" type="date" id="hd-pause-to" style="flex:1;min-width:130px">
-        </div>
-        <input class="inp" id="hd-pause-note" placeholder="Reason (optional)" style="margin-bottom:10px">
-        <div id="hd-pause-err" class="host-err" style="display:none"></div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-y btn-md" onclick="hostSubmitPause()">Confirm Pause</button>
-          <button class="btn btn-g btn-md" onclick="hostHidePauseForm()">Cancel</button>
-        </div>
-      </div>
 
       <div id="hd-add-car-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
         <select class="inp" id="hd-add-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange('hd-add-car')">
@@ -2911,45 +2957,45 @@ window.addEventListener('scroll',function(){
       </div>
     </div>
 
-    <!-- Financial details -->
-    <div class="card host-panel" style="align-items:stretch">
-      <div class="host-panel-title" style="font-size:1rem">Financial Details</div>
-      <div class="host-panel-sub">PAN, GSTIN &amp; bank account — where we'll pay out your share after each booking.</div>
-      <div id="hd-bank-err" class="host-err" style="display:none"></div>
-      <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Details saved</div>
-      <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
-      <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
-      <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
-      <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:10px">
-      <input class="inp" id="hd-financial-pan" placeholder="PAN (optional)" style="margin-bottom:10px;text-transform:uppercase">
-      <input class="inp" id="hd-financial-gstin" placeholder="GSTIN (optional, if registered)" style="margin-bottom:12px;text-transform:uppercase">
-      <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
+    <!-- PROFILE -->
+    <div id="hd-tab-profile" class="hd-tab-panel">
+      <div class="host-panel-title" style="font-size:1.4rem;margin-bottom:10px">Profile</div>
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Financial Details</div>
+        <div class="host-panel-sub">PAN, GSTIN &amp; bank account — where we'll pay out your share after each booking.</div>
+        <div id="hd-bank-err" class="host-err" style="display:none"></div>
+        <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Details saved</div>
+        <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
+        <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
+        <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
+        <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:10px">
+        <input class="inp" id="hd-financial-pan" placeholder="PAN (optional)" style="margin-bottom:10px;text-transform:uppercase">
+        <input class="inp" id="hd-financial-gstin" placeholder="GSTIN (optional, if registered)" style="margin-bottom:12px;text-transform:uppercase">
+        <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
+      </div>
+      <button class="btn btn-g btn-md" style="width:100%" onclick="hostDashboardLogout()">Log Out</button>
     </div>
 
-    <!-- Bookings & earnings -->
-    <div class="card host-panel" style="align-items:stretch">
-      <div class="host-panel-title" style="font-size:1rem">Bookings &amp; Earnings</div>
-      <div class="host-panel-sub" id="hd-earnings-total"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-        <select class="inp" id="hd-bookings-tab" style="max-width:160px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
-          <option value="all">All</option>
-          <option value="upcoming">Upcoming</option>
-          <option value="ongoing">Ongoing</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-        <select class="inp" id="hd-bookings-car" style="max-width:220px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
-          <option value="all">All Cars</option>
-        </select>
-        <select class="inp" id="hd-bookings-range" style="max-width:160px;flex:1;min-width:120px" onchange="renderHostDashBookings()">
-          <option value="all">All Time</option>
-          <option value="30">Last 30 Days</option>
-          <option value="90">Last 90 Days</option>
-        </select>
-      </div>
-      <div id="hd-bookings-list"></div>
-    </div>
   </div>
+
+  <nav class="hd-bottomnav">
+    <button class="hd-nav-btn active" data-tab="home" onclick="hostSwitchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      Home
+    </button>
+    <button class="hd-nav-btn" data-tab="bookings" onclick="hostSwitchTab('bookings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+      Bookings
+    </button>
+    <button class="hd-nav-btn" data-tab="mycars" onclick="hostSwitchTab('mycars')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l1.5-5a2 2 0 0 1 1.9-1.4h9.2a2 2 0 0 1 1.9 1.4L20 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7.5" cy="20" r="1.3"/><circle cx="16.5" cy="20" r="1.3"/></svg>
+      My Cars
+    </button>
+    <button class="hd-nav-btn" data-tab="profile" onclick="hostSwitchTab('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+      Profile
+    </button>
+  </nav>
 </div>
 
 <!-- ══════════ CAR DETAIL ══════════ -->
@@ -8506,6 +8552,24 @@ async function hostResendFinalOtp(){
 var hostAuthToken = localStorage.getItem("dds_host_token") || "";
 var hostLoginSentTo = null;
 var hostMe = null;
+var hostCars = [];
+
+function hostSwitchTab(tab){
+  ["home","bookings","mycars","profile"].forEach(function(t){
+    document.getElementById("hd-tab-"+t).classList.toggle("active", t === tab);
+  });
+  document.querySelectorAll(".hd-nav-btn").forEach(function(btn){
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === tab);
+  });
+  window.scrollTo(0,0);
+}
+
+function hostGreetingPrefix(){
+  var h = new Date().getHours();
+  if(h < 12) return "Good Morning";
+  if(h < 17) return "Good Afternoon";
+  return "Good Evening";
+}
 
 function hostApiFetch(path, opts){
   opts = opts || {};
@@ -8617,15 +8681,17 @@ async function hostShowDashboard(){
   try {
     var me = await hostApiFetch("/host-portal/me");
     hostMe = me.host;
-    document.getElementById("hd-greeting").textContent = "Welcome back, " + (me.host.name || "Host") + ".";
+    hostCars = me.cars || [];
+    document.getElementById("hd-greeting").textContent = hostGreetingPrefix() + "! " + (me.host.name || "Host") + ".";
     document.getElementById("hd-bank-holder").value = me.host.bankAccountHolder || "";
     document.getElementById("hd-bank-number").value = me.host.bankAccountNumber || "";
     document.getElementById("hd-bank-ifsc").value = me.host.bankIfsc || "";
     document.getElementById("hd-bank-upi").value = me.host.upiId || "";
     document.getElementById("hd-financial-pan").value = me.host.pan || "";
     document.getElementById("hd-financial-gstin").value = me.host.gstin || "";
-    renderHostProfileScore(me.host, me.cars || []);
-    renderHostDashCars(me.cars || []);
+    renderHostProfileScore(me.host, hostCars);
+    renderHostDashCars(hostCars);
+    renderHdHomeListing();
     loadHostDashBookings();
   } catch(e){
     document.getElementById("hd-greeting").textContent = "";
@@ -8644,46 +8710,76 @@ function renderHostProfileScore(host, cars){
   ];
   var doneCount = checks.filter(function(c){ return c.done; }).length;
   if(doneCount === checks.length){ box.style.display = "none"; return; }
-  box.style.display = "flex";
+  box.style.display = "block";
   box.innerHTML = '<div class="host-panel-title" style="font-size:1rem">Complete your profile — '+doneCount+'/'+checks.length+'</div>' +
     '<div class="host-panel-sub">A complete profile helps guests trust you and book your car with confidence.</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px">' +
     checks.filter(function(c){ return !c.done; }).map(function(c){
-      return '<a class="host-skip-link" style="margin-top:0" onclick="document.getElementById(\'hd-cars-list\').scrollIntoView({behavior:\'smooth\',block:\'center\'})">'+esc(c.label)+'</a>';
+      return '<a class="host-skip-link" style="margin-top:0" onclick="hostSwitchTab(\'profile\')">'+esc(c.label)+'</a>';
     }).join("") +
     '</div>';
+}
+
+// Shared by the My Cars list (one card per car, no pause control there)
+// and the Home tab (the currently-selected car, pause control included) —
+// pause only lives in one place in the DOM so it's never rendered twice.
+function renderHdCarBodyHtml(c, includePause){
+  var statusLabel = { draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Live", paused:"Paused", delisted:"Delisted" }[c.status] || c.status;
+  var missing = [];
+  if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
+  if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
+  if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
+
+  var pauseHtml = "";
+  if(includePause && c.status === "active" && c.listedCarId){
+    if(c.pauses && c.pauses.length){
+      var p = c.pauses[0];
+      pauseHtml = '<div class="hd-pause-row">' +
+        '<div>Paused '+new Date(p.from).toLocaleDateString("en-IN")+' – '+new Date(p.to).toLocaleDateString("en-IN")+(p.note?' · '+esc(p.note):'')+'</div>' +
+        '<button class="btn btn-g btn-sm" onclick="hostRemovePause(\''+c.id+'\',\''+p.id+'\')">Remove Pause</button>' +
+        '</div>';
+    } else {
+      pauseHtml = '<button class="btn btn-g btn-sm" style="margin-top:8px" onclick="hostShowPauseForm(\''+c.id+'\')">Pause Listing</button>';
+    }
+  }
+
+  return '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
+    '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
+    (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
+    pauseHtml;
 }
 
 function renderHostDashCars(cars){
   var list = document.getElementById("hd-cars-list");
   if(!cars.length){ list.innerHTML = '<div class="host-panel-sub">No cars on file yet.</div>'; return; }
   list.innerHTML = cars.map(function(c){
-    var statusLabel = { draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Live", paused:"Paused", delisted:"Delisted" }[c.status] || c.status;
-    var missing = [];
-    if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
-    if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
-    if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
-
-    var pauseHtml = "";
-    if(c.status === "active" && c.listedCarId){
-      if(c.pauses && c.pauses.length){
-        var p = c.pauses[0];
-        pauseHtml = '<div class="hd-pause-row">' +
-          '<div>Paused '+new Date(p.from).toLocaleDateString("en-IN")+' – '+new Date(p.to).toLocaleDateString("en-IN")+(p.note?' · '+esc(p.note):'')+'</div>' +
-          '<button class="btn btn-g btn-sm" onclick="hostRemovePause(\''+c.id+'\',\''+p.id+'\')">Remove Pause</button>' +
-          '</div>';
-      } else {
-        pauseHtml = '<button class="btn btn-g btn-sm" style="margin-top:8px" onclick="hostShowPauseForm(\''+c.id+'\')">Pause Listing</button>';
-      }
-    }
-
-    return '<div class="hd-car-card">' +
-      '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
-      '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
-      (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
-      pauseHtml +
-      '</div>';
+    return '<div class="hd-car-card">' + renderHdCarBodyHtml(c, false) + '</div>';
   }).join("");
+}
+
+var _hdHomeSelectedCarId = null;
+function renderHdHomeListing(){
+  var switcherEl = document.getElementById("hd-home-car-switcher");
+  var statusEl = document.getElementById("hd-home-car-status");
+  if(!hostCars.length){
+    switcherEl.style.display = "none";
+    statusEl.innerHTML = '<div class="host-panel-sub">No cars yet. <a class="host-skip-link" style="margin-top:0" onclick="hostSwitchTab(\'mycars\')">Add your first car →</a></div>';
+    document.getElementById("hd-pause-form").style.display = "none";
+    return;
+  }
+  if(!_hdHomeSelectedCarId || !hostCars.some(function(c){ return c.id === _hdHomeSelectedCarId; })){
+    _hdHomeSelectedCarId = hostCars[0].id;
+  }
+  if(hostCars.length > 1){
+    switcherEl.style.display = "block";
+    switcherEl.innerHTML = '<select class="inp" onchange="_hdHomeSelectedCarId=this.value;hostHidePauseForm();renderHdHomeListing()">' +
+      hostCars.map(function(c){ return '<option value="'+c.id+'"'+(c.id===_hdHomeSelectedCarId?' selected':'')+'>'+esc(c.name)+'</option>'; }).join("") +
+      '</select>';
+  } else {
+    switcherEl.style.display = "none";
+  }
+  var c = hostCars.filter(function(x){ return x.id === _hdHomeSelectedCarId; })[0];
+  statusEl.innerHTML = renderHdCarBodyHtml(c, true);
 }
 
 function hostToggleAddCar(){
@@ -8832,6 +8928,30 @@ async function hostSaveBank(){
 }
 
 var _hdBookingsAll = [];
+var _hdBookingsTabVal = "all";
+
+function hostSetBookingsTab(val, btn){
+  _hdBookingsTabVal = val;
+  document.querySelectorAll("#hd-bookings-pills .hd-pill-tab").forEach(function(b){ b.classList.remove("active"); });
+  btn.classList.add("active");
+  renderHostDashBookings();
+}
+
+function updateHdBookingsPillCounts(){
+  var counts = { all:0, upcoming:0, ongoing:0, completed:0, cancelled:0 };
+  _hdBookingsAll.forEach(function(b){
+    counts.all++;
+    if(b.status === "confirmed" || b.status === "pending" || b.status === "pending_kyc") counts.upcoming++;
+    else if(b.status === "active") counts.ongoing++;
+    else if(b.status === "completed") counts.completed++;
+    else if(b.status === "cancelled" || b.status === "no_show") counts.cancelled++;
+  });
+  var labels = { all:"All", upcoming:"Upcoming", ongoing:"Ongoing", completed:"Completed", cancelled:"Cancelled" };
+  Object.keys(counts).forEach(function(k){
+    var el = document.getElementById("hd-pill-"+k);
+    if(el) el.textContent = labels[k] + " (" + counts[k] + ")";
+  });
+}
 
 async function loadHostDashBookings(){
   try {
@@ -8847,6 +8967,9 @@ async function loadHostDashBookings(){
         carSel.appendChild(opt);
       }
     });
+    updateHdBookingsPillCounts();
+    var grandTotal = _hdBookingsAll.reduce(function(sum, b){ return sum + (b.hostEarning || 0); }, 0);
+    document.getElementById("hd-home-earnings-btn").textContent = "₹" + grandTotal.toLocaleString("en-IN") + " Earnings";
     renderHostDashBookings();
   } catch(e){
     document.getElementById("hd-bookings-list").innerHTML = '<div class="host-panel-sub">Could not load bookings.</div>';
@@ -8854,7 +8977,7 @@ async function loadHostDashBookings(){
 }
 
 function renderHostDashBookings(){
-  var tab = document.getElementById("hd-bookings-tab").value;
+  var tab = _hdBookingsTabVal;
   var carId = document.getElementById("hd-bookings-car").value;
   var range = document.getElementById("hd-bookings-range").value;
   var cutoff = range === "all" ? null : Date.now() - Number(range) * 86400000;

@@ -1728,6 +1728,7 @@ function renderHostCarsList(){
       (car.status==='active' ? '<button class="btn btn-sm" style="margin-top:8px;width:100%;background:#fee2e2;color:#dc2626;border:none" onclick="unlistHostCar(\''+car.id+'\')">🗑️ '+(car.unlistRequestedAt?'Confirm Unlist (deletes public listing)':'Unlist (deletes public listing)')+'</button>' : '') +
       (car.unlistRequestedAt ? '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="dismissUnlistRequest(\''+car.id+'\')">Dismiss Request (keep listed)</button>' : '') +
       '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="toggleHostCarDocs(\''+car.id+'\')">'+(docsOpen?"Hide Documents":"Documents")+'</button>' +
+      (!car.listedCarId ? '<button class="btn btn-sm" style="margin-top:8px;width:100%;background:#fee2e2;color:#dc2626;border:none" onclick="deleteHostCar(\''+car.id+'\')">🗑️ Delete</button>' : '') +
       docsHtml +
     '</div>';
   }).join("");
@@ -1765,6 +1766,16 @@ async function unlistHostCar(carId){
     _hostModalCars = fresh;
     renderHostCarsList();
     toast("Car unlisted and removed from the public site.", "success");
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+async function deleteHostCar(carId){
+  if(!confirm("Delete this car? This can't be undone.")) return;
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId, { method:"DELETE" });
+    _hostModalCars = _hostModalCars.filter(function(c){ return c.id !== carId; });
+    renderHostCarsList();
+    toast("Car deleted.", "success");
   } catch(e){ toast("Failed: "+e.message, "error"); }
 }
 

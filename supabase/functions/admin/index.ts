@@ -113,6 +113,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl, photoUrls,
     gpsFitted: c.gps_fitted ?? false, status: c.status,
     unlistRequestedAt: c.unlist_requested_at ?? null,
+    listedCarId: c.listed_car_id ?? null,
     createdAt: c.created_at, updatedAt: c.updated_at,
   };
 }
@@ -1888,6 +1889,23 @@ Deno.serve(async (req) => {
       if (error) throw error;
       if (!data) return json({ error: "Host car not found" }, 404);
       return json(await mapHostCar(data as Record<string, unknown>));
+    }
+
+    // DELETE /hosts/cars/:id — remove a draft/unverified car outright
+    // (e.g. duplicates left over from a host re-submitting the signup
+    // wizard). Blocked once it has a real public listing — unlist it
+    // first via POST /hosts/cars/:id/unlist, which is the path that
+    // actually removes the public cars row.
+    if (req.method === "DELETE" && hostCarEditMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostCarId = hostCarEditMatch[1];
+      const { data: existing } = await sb.from("host_cars").select("listed_car_id").eq("id", hostCarId).maybeSingle();
+      if (!existing) return json({ error: "Host car not found" }, 404);
+      if ((existing as Record<string, unknown>).listed_car_id)
+        return json({ error: "This car is listed on the public site — unlist it first." }, 400);
+      const { error } = await sb.from("host_cars").delete().eq("id", hostCarId);
+      if (error) throw error;
+      return json({ success: true });
     }
 
     // POST /hosts/cars/:id/list — "Approve & List": copies a verified

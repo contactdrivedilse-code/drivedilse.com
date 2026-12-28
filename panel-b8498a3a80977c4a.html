@@ -1723,6 +1723,7 @@ function renderHostCarsList(){
       '</div>' +
       photosHtml +
       (car.status==='verified' ? '<button class="btn btn-y btn-sm" style="margin-top:8px;width:100%" onclick="approveAndListHostCar(\''+car.id+'\')">✅ Approve &amp; List</button>' : '') +
+      (car.status==='active' ? '<button class="btn btn-sm" style="margin-top:8px;width:100%;background:#fee2e2;color:#dc2626;border:none" onclick="unlistHostCar(\''+car.id+'\')">🗑️ Unlist (deletes public listing)</button>' : '') +
       '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="toggleHostCarDocs(\''+car.id+'\')">'+(docsOpen?"Hide Documents":"Documents")+'</button>' +
       docsHtml +
     '</div>';
@@ -1751,6 +1752,17 @@ async function approveAndListHostCar(carId, pricePerDay){
     }
     toast("Failed: "+e.message, "error");
   }
+}
+
+async function unlistHostCar(carId){
+  if(!confirm("Unlist this car? It will be permanently removed from the public site immediately (guests will no longer be able to find or book it). This cannot be undone, but the host's documents stay verified so you can re-list it later.")) return;
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId+"/unlist", { method:"POST" });
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+    toast("Car unlisted and removed from the public site.", "success");
+  } catch(e){ toast("Failed: "+e.message, "error"); }
 }
 
 async function updateHostCarStatus(carId, status){

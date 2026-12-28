@@ -1951,6 +1951,33 @@ Deno.serve(async (req) => {
       return json({ success: true, car: mapCar(newCar as Record<string, unknown>) }, 201);
     }
 
+    // POST /hosts/cars/:id/unlist — reverses "Approve & List": permanently
+    // deletes the public cars row (same delete used by DELETE /fleet/:id —
+    // bookings keep their own car name/price snapshot, so historical
+    // records are unaffected) and drops the host_cars row back to
+    // "verified" so it can be re-listed later without re-verifying docs.
+    const hostCarUnlistMatch = path.match(/^\/hosts\/cars\/([^/]+)\/unlist$/);
+    if (req.method === "POST" && hostCarUnlistMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostCarId = hostCarUnlistMatch[1];
+
+      const { data: hostCar, error: hcErr } = await sb.from("host_cars").select("*").eq("id", hostCarId).maybeSingle();
+      if (hcErr) throw hcErr;
+      if (!hostCar) return json({ error: "Host car not found" }, 404);
+      const hc = hostCar as Record<string, unknown>;
+      if (!hc.listed_car_id) return json({ error: "This car isn't listed." }, 400);
+
+      const { error: delErr } = await sb.from("cars").delete().eq("id", hc.listed_car_id as string);
+      if (delErr) throw delErr;
+
+      const { data: updated, error: updErr } = await sb.from("host_cars")
+        .update({ status: "verified", listed_car_id: null, updated_at: new Date().toISOString() })
+        .eq("id", hostCarId).select("*").maybeSingle();
+      if (updErr) throw updErr;
+
+      return json({ success: true, hostCar: await mapHostCar(updated as Record<string, unknown>) });
+    }
+
     // GET /hosts/:id/cars, POST /hosts/:id/cars
     const hostCarsMatch = path.match(/^\/hosts\/([^/]+)\/cars$/);
     if (hostCarsMatch) {

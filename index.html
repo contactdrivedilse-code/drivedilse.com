@@ -8559,6 +8559,7 @@ async function hostContinue(){
       });
       hostAuthToken = resp.token;
       localStorage.setItem("dds_host_token", hostAuthToken);
+      hostTouchActivity();
       hostGoToStep(5);
     } catch(e){
       hostShowErr(e.message || "Invalid or expired code.");
@@ -8586,6 +8587,22 @@ var hostLoginSentTo = null;
 var hostMe = null;
 var hostCars = [];
 
+// Auto-logout after 24h of no host-dashboard activity. The token itself is
+// kept in localStorage (survives reloads/tab closes) so a host doesn't have
+// to log in again every visit — this just clears it if it's gone stale.
+var HOST_SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
+(function(){
+  var last = parseInt(localStorage.getItem("dds_host_last_activity") || "0", 10);
+  if(hostAuthToken && (!last || Date.now() - last > HOST_SESSION_IDLE_MS)){
+    hostAuthToken = "";
+    localStorage.removeItem("dds_host_token");
+    localStorage.removeItem("dds_host_last_activity");
+  }
+})();
+function hostTouchActivity(){
+  if(hostAuthToken) localStorage.setItem("dds_host_last_activity", String(Date.now()));
+}
+
 function hostSwitchTab(tab){
   ["home","bookings","mycars","profile"].forEach(function(t){
     document.getElementById("hd-tab-"+t).classList.toggle("active", t === tab);
@@ -8607,7 +8624,7 @@ function hostApiFetch(path, opts){
   opts = opts || {};
   opts.headers = opts.headers || {};
   opts.headers["Authorization"] = "Bearer " + ANON_KEY;
-  if(hostAuthToken) opts.headers["x-host-token"] = hostAuthToken;
+  if(hostAuthToken){ opts.headers["x-host-token"] = hostAuthToken; hostTouchActivity(); }
   return fetch(API + path, opts).then(function(r){
     if(!r.ok) return r.json().then(function(e){ throw new Error(e.error||"Request failed"); });
     return r.json();
@@ -8709,6 +8726,7 @@ async function hostLoginContinue(){
     });
     hostAuthToken = resp.token;
     localStorage.setItem("dds_host_token", hostAuthToken);
+    hostTouchActivity();
     hostShowDashboard();
   } catch(e){
     errEl.textContent = e.message || "Invalid or expired code."; errEl.style.display = "block";
@@ -8718,6 +8736,7 @@ async function hostLoginContinue(){
 function hostDashboardLogout(){
   hostAuthToken = ""; hostMe = null;
   localStorage.removeItem("dds_host_token");
+  localStorage.removeItem("dds_host_last_activity");
   goHome();
 }
 

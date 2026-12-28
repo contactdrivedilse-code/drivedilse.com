@@ -8355,7 +8355,24 @@ async function hostContinue(){
     if(!name) return hostShowErr("Please enter your name.");
     if(!/^[6-9]\d{9}$/.test(phone)) return hostShowErr("Enter a valid 10-digit mobile number.");
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return hostShowErr("Enter a valid email — you'll use it to log in to your Host Dashboard.");
-    hostGoToStep(2);
+
+    // Already signed up before? Skip straight to logging them in instead of
+    // re-running the whole wizard (which would otherwise create a duplicate
+    // draft car every time a returning host re-submits this form).
+    btn.disabled = true;
+    try {
+      await hostApiFetch("/host-auth/send-otp", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ email: email }),
+      });
+      hostShowReturningLogin(email);
+    } catch(e){
+      if(/No host account found/i.test(e.message || "")){
+        hostGoToStep(2);
+      } else {
+        hostShowErr(e.message || "Something went wrong. Please try again.");
+      }
+    } finally { btn.disabled = false; }
     return;
   }
 
@@ -8514,6 +8531,27 @@ function hostShowLogin(){
   document.getElementById("host-login-otp").style.display = "none";
   document.getElementById("host-login-btn").textContent = "Send Code";
   document.getElementById("host-login-sub").textContent = "Enter the email you used to sign up — we'll send you a login code.";
+  document.getElementById("host-login-err").style.display = "none";
+  window.scrollTo(0,0);
+}
+
+// Reached when step 1 of the signup wizard detects the email already
+// belongs to a host — the OTP has already been sent by that check, so this
+// drops them straight into code entry instead of making them hit "Send
+// Code" again.
+function hostShowReturningLogin(email){
+  document.getElementById("host-step-0").style.display = "none";
+  document.getElementById("host-step-program").style.display = "none";
+  document.getElementById("host-step-shell").style.display = "none";
+  document.getElementById("host-step-6").style.display = "none";
+  document.getElementById("host-login-screen").style.display = "flex";
+  hostLoginSentTo = email;
+  document.getElementById("host-login-email").value = email;
+  document.getElementById("host-login-email").disabled = true;
+  document.getElementById("host-login-otp").value = "";
+  document.getElementById("host-login-otp").style.display = "block";
+  document.getElementById("host-login-btn").textContent = "Verify Code";
+  document.getElementById("host-login-sub").textContent = "Welcome back! We found your account — enter the code sent to " + email + ".";
   document.getElementById("host-login-err").style.display = "none";
   window.scrollTo(0,0);
 }

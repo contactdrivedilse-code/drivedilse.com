@@ -79,6 +79,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     id: c.id, name: c.name, category: c.category ?? null, fuel: c.fuel,
     seats: c.seats, transmission: c.transmission, status: c.status,
     rcDocUrl, insuranceDocUrl, photoUrls, listedCarId, pauses,
+    unlistRequestedAt: c.unlist_requested_at ?? null,
   };
 }
 
@@ -191,6 +192,27 @@ Deno.serve(async (req) => {
       const { error } = await sb.from("car_pauses").delete().eq("id", pauseId).eq("car_id", listedCarId);
       if (error) throw error;
       return json({ success: true });
+    }
+
+    // POST /cars/:id/unlist-request — host asks to have their own listed car
+    // taken down. Doesn't delete anything itself (that stays an admin-only
+    // action in the admin panel) — just flags the row so admin sees it and
+    // can confirm or dismiss the request.
+    const unlistReqMatch = path.match(/^\/cars\/([^/]+)\/unlist-request$/);
+    if (req.method === "POST" && unlistReqMatch) {
+      const hostCarId = unlistReqMatch[1];
+      const { data: hc } = await sb.from("host_cars").select("status, listed_car_id, unlist_requested_at")
+        .eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
+      if (!hc) return json({ error: "Listing not found" }, 404);
+      const h = hc as Record<string, unknown>;
+      if (h.status !== "active" || !h.listed_car_id) return json({ error: "This car isn't listed." }, 400);
+      if (h.unlist_requested_at) return json({ error: "You've already requested this — our team will review it shortly." }, 400);
+
+      const { data: updated, error } = await sb.from("host_cars")
+        .update({ unlist_requested_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", hostCarId).select("*").maybeSingle();
+      if (error) throw error;
+      return json(await mapHostCar(updated as Record<string, unknown>));
     }
 
     // POST /cars/:id/rc, /insurance, /photos — finish uploads deferred at signup

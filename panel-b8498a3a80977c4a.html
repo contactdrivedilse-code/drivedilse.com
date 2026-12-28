@@ -1488,8 +1488,9 @@ async function renderHosts(isLocal, c){
     {icon:"🏠", val:String(metrics.totalHosts), lbl:"Total Hosts"},
     {icon:"✅", val:String(metrics.activeDirectHosts), lbl:"Active Direct Hosts"},
     {icon:"🚗", val:String(metrics.totalHostCars), lbl:"Host Cars Listed"},
+    {icon:"⚠️", val:String(metrics.pendingUnlistRequests||0), lbl:"Pending Unlist Requests"},
   ].map(function(s){
-    return '<div class="stat-card" style="flex:1;min-width:160px">'+
+    return '<div class="stat-card" style="flex:1;min-width:160px'+(s.lbl==="Pending Unlist Requests" && metrics.pendingUnlistRequests ? ';background:#fee2e2' : '')+'">'+
       '<div class="stat-icon">'+statIcon(s.icon)+'</div>'+
       '<div class="stat-num">'+s.val+'</div>'+
       '<div class="stat-lbl">'+s.lbl+'</div>'+
@@ -1723,7 +1724,9 @@ function renderHostCarsList(){
       '</div>' +
       photosHtml +
       (car.status==='verified' ? '<button class="btn btn-y btn-sm" style="margin-top:8px;width:100%" onclick="approveAndListHostCar(\''+car.id+'\')">✅ Approve &amp; List</button>' : '') +
-      (car.status==='active' ? '<button class="btn btn-sm" style="margin-top:8px;width:100%;background:#fee2e2;color:#dc2626;border:none" onclick="unlistHostCar(\''+car.id+'\')">🗑️ Unlist (deletes public listing)</button>' : '') +
+      (car.unlistRequestedAt ? '<div style="margin-top:8px;background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:.76rem;font-weight:700">⚠️ Host requested unlisting on '+new Date(car.unlistRequestedAt).toLocaleDateString("en-IN")+'</div>' : '') +
+      (car.status==='active' ? '<button class="btn btn-sm" style="margin-top:8px;width:100%;background:#fee2e2;color:#dc2626;border:none" onclick="unlistHostCar(\''+car.id+'\')">🗑️ '+(car.unlistRequestedAt?'Confirm Unlist (deletes public listing)':'Unlist (deletes public listing)')+'</button>' : '') +
+      (car.unlistRequestedAt ? '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="dismissUnlistRequest(\''+car.id+'\')">Dismiss Request (keep listed)</button>' : '') +
       '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="toggleHostCarDocs(\''+car.id+'\')">'+(docsOpen?"Hide Documents":"Documents")+'</button>' +
       docsHtml +
     '</div>';
@@ -1762,6 +1765,17 @@ async function unlistHostCar(carId){
     _hostModalCars = fresh;
     renderHostCarsList();
     toast("Car unlisted and removed from the public site.", "success");
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+async function dismissUnlistRequest(carId){
+  if(!confirm("Dismiss this unlisting request? The car stays listed and bookable.")) return;
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({unlistRequestedAt:null}) });
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+    toast("Request dismissed — car stays listed.", "success");
   } catch(e){ toast("Failed: "+e.message, "error"); }
 }
 

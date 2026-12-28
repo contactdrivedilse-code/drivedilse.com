@@ -112,6 +112,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     pucExpiry: c.puc_expiry ?? null, fitnessExpiry: c.fitness_expiry ?? null,
     rcDocUrl, insuranceDocUrl, pucDocUrl, fitnessDocUrl, photoUrls,
     gpsFitted: c.gps_fitted ?? false, status: c.status,
+    unlistRequestedAt: c.unlist_requested_at ?? null,
     createdAt: c.created_at, updatedAt: c.updated_at,
   };
 }
@@ -1777,7 +1778,7 @@ Deno.serve(async (req) => {
       if (!isAdmin) return json({ error: "Admin access required" }, 403);
       const [{ data: hostRows }, { data: carRows }] = await Promise.all([
         sb.from("hosts").select("status, program"),
-        sb.from("host_cars").select("status"),
+        sb.from("host_cars").select("status, unlist_requested_at"),
       ]);
       const hosts = (hostRows ?? []) as Record<string, unknown>[];
       const cars = (carRows ?? []) as Record<string, unknown>[];
@@ -1796,6 +1797,7 @@ Deno.serve(async (req) => {
         hostsByProgram: countBy(hosts, "program"),
         hostCarsByStatus: countBy(cars, "status"),
         activeDirectHosts: hosts.filter((h) => h.program === "direct" && h.status === "active").length,
+        pendingUnlistRequests: cars.filter((c) => !!c.unlist_requested_at).length,
         notYetTracked: [
           "hostCaughtCancellationRate", "strandedGuests", "repeatGuestRate",
           "travelAddOnAttachRate", "outstationCabTrips",
@@ -1879,6 +1881,7 @@ Deno.serve(async (req) => {
         ["rcExpiry", "rc_expiry"], ["insuranceExpiry", "insurance_expiry"],
         ["pucExpiry", "puc_expiry"], ["fitnessExpiry", "fitness_expiry"],
         ["gpsFitted", "gps_fitted"], ["status", "status"],
+        ["unlistRequestedAt", "unlist_requested_at"],
       ];
       for (const [k, col] of fields) if (body[k] !== undefined) upd[col] = body[k];
       const { data, error } = await sb.from("host_cars").update(upd).eq("id", hostCarEditMatch[1]).select("*").maybeSingle();
@@ -1971,7 +1974,7 @@ Deno.serve(async (req) => {
       if (delErr) throw delErr;
 
       const { data: updated, error: updErr } = await sb.from("host_cars")
-        .update({ status: "verified", listed_car_id: null, updated_at: new Date().toISOString() })
+        .update({ status: "verified", listed_car_id: null, unlist_requested_at: null, updated_at: new Date().toISOString() })
         .eq("id", hostCarId).select("*").maybeSingle();
       if (updErr) throw updErr;
 

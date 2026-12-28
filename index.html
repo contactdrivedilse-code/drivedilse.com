@@ -8753,6 +8753,7 @@ function renderHdCarBodyHtml(c, includePause){
   if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
 
   var pauseHtml = "";
+  var unlistHtml = "";
   if(includePause && c.status === "active" && c.listedCarId){
     if(c.pauses && c.pauses.length){
       var p = c.pauses[0];
@@ -8763,12 +8764,18 @@ function renderHdCarBodyHtml(c, includePause){
     } else {
       pauseHtml = '<button class="btn btn-g btn-sm" style="margin-top:8px" onclick="hostShowPauseForm(\''+c.id+'\')">Pause Listing</button>';
     }
+
+    if(c.unlistRequestedAt){
+      unlistHtml = '<div class="host-panel-sub" style="margin-top:8px">⏳ Unlisting requested — our team will review and confirm it shortly.</div>';
+    } else {
+      unlistHtml = '<button class="btn btn-sm" style="margin-top:8px;background:#fee2e2;color:#dc2626;border:none" onclick="hostRequestUnlist(\''+c.id+'\')">Request Unlisting</button>';
+    }
   }
 
   return '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
     '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
     (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
-    pauseHtml;
+    pauseHtml + unlistHtml;
 }
 
 function renderHostDashCars(cars){
@@ -8895,6 +8902,14 @@ async function hostRemovePause(hostCarId, pauseId){
     await hostApiFetch("/host-portal/cars/" + hostCarId + "/pause/" + pauseId, { method: "DELETE" });
     hostShowDashboard();
   } catch(e){ alert(e.message || "Could not remove pause."); }
+}
+
+async function hostRequestUnlist(hostCarId){
+  if(!confirm("Request to unlist this car? It stays live until our team confirms — once confirmed, it's removed from the public site.")) return;
+  try {
+    await hostApiFetch("/host-portal/cars/" + hostCarId + "/unlist-request", { method: "POST" });
+    hostShowDashboard();
+  } catch(e){ alert(e.message || "Could not submit the request."); }
 }
 
 function hostUploadDoc(carId, docType){

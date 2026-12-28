@@ -2768,6 +2768,11 @@ window.addEventListener('scroll',function(){
           <input type="checkbox" id="host-consent-terms">
           <span>I've read and accept the <a href="/policy#host" target="_blank">Host &amp; Guest Marketplace terms</a> — DriveDilSe is a commission-only facilitator and takes no ownership, insurance or liability for my car.</span>
         </label>
+        <div id="host-final-otp-row" style="display:none;margin-top:14px;text-align:left">
+          <div class="host-panel-sub" id="host-final-otp-sub">We've sent a 6-digit code to your email to confirm it's really you — this is also how you'll log in later.</div>
+          <input class="inp" id="host-final-otp" placeholder="6-digit code" maxlength="6" inputmode="numeric" style="margin-top:8px">
+          <div style="text-align:center;margin-top:8px"><a class="host-skip-link" onclick="hostResendFinalOtp()">Resend code</a></div>
+        </div>
       </div>
 
       <div class="host-nav-row">
@@ -2807,7 +2812,8 @@ window.addEventListener('scroll',function(){
           </div>
         </div>
       </div>
-      <button class="btn btn-y btn-lg" onclick="goHome()">Back to Home</button>
+      <button class="btn btn-y btn-lg" onclick="hostShowDashboard()">View My Dashboard</button>
+      <div style="text-align:center;margin-top:10px"><a class="host-skip-link" onclick="goHome()">Back to Home</a></div>
     </div>
 
     <!-- Host Login -->
@@ -8244,6 +8250,10 @@ function hostGoToStep(n){
     }
     document.getElementById("host-back-btn").style.display = (n === 1) ? "none" : "inline-block";
     document.getElementById("host-continue-btn").textContent = (n === 4) ? "Submit" : "Continue";
+    if(n === 4){
+      document.getElementById("host-final-otp-row").style.display = "none";
+      document.getElementById("host-final-otp").value = "";
+    }
   }
   hostUpdateRing(Math.max(0, n));
   hostHideErr();
@@ -8346,8 +8356,56 @@ async function hostContinue(){
   if(hostStep === 4){
     if(!document.getElementById("host-consent-docs").checked || !document.getElementById("host-consent-terms").checked)
       return hostShowErr("Please confirm both checkboxes to continue.");
-    hostGoToStep(5);
+
+    var otpRow = document.getElementById("host-final-otp-row");
+    var email = document.getElementById("host-email").value.trim();
+
+    if(otpRow.style.display === "none"){
+      // First click: send the verification code and reveal the OTP input —
+      // the profile/listing already exist from step 2, this just confirms
+      // the host really owns the email they'll use to log in later.
+      btn.disabled = true;
+      try {
+        await hostApiFetch("/host-auth/send-otp", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ email: email }),
+        });
+        otpRow.style.display = "block";
+        btn.textContent = "Verify & Submit";
+      } catch(e){
+        hostShowErr(e.message || "Could not send the verification code. Please try again.");
+      } finally { btn.disabled = false; }
+      return;
+    }
+
+    var otp = document.getElementById("host-final-otp").value.trim();
+    if(!otp) return hostShowErr("Enter the 6-digit code sent to your email.");
+    btn.disabled = true;
+    try {
+      var resp = await hostApiFetch("/host-auth/verify-otp", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ email: email, otp: otp }),
+      });
+      hostAuthToken = resp.token;
+      localStorage.setItem("dds_host_token", hostAuthToken);
+      hostGoToStep(5);
+    } catch(e){
+      hostShowErr(e.message || "Invalid or expired code.");
+    } finally { btn.disabled = false; }
     return;
+  }
+}
+
+async function hostResendFinalOtp(){
+  hostHideErr();
+  try {
+    await hostApiFetch("/host-auth/send-otp", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ email: document.getElementById("host-email").value.trim() }),
+    });
+    hostShowErr("A new code has been sent to your email.");
+  } catch(e){
+    hostShowErr(e.message || "Could not resend the code.");
   }
 }
 

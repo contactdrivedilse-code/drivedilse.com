@@ -49,24 +49,40 @@ Deno.serve(async (req) => {
   const path = url.pathname.replace("/host-auth", "") || "/";
 
   try {
-    // POST /send-otp — body: {email}. 404s if no host account exists for it.
+    // POST /send-otp — body: {phone} or {email}. The code always goes to the
+    // host's email (no SMS provider is wired up) — phone is just an
+    // alternate way to find the account for a host who doesn't remember
+    // which email they signed up with. 404s if no host account matches.
     if (req.method === "POST" && path === "/send-otp") {
       const rl = await checkRateLimit(sb, req, "host-otp", 5, 600);
       if (!rl.allowed) return json({ error: "Too many requests. Please try again later." }, 429);
 
-      const { email } = await req.json();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        return json({ error: "Invalid email address" }, 400);
-      const emailLc = String(email).trim().toLowerCase();
+      const body = await req.json() as Record<string, unknown>;
+      const phone = body.phone ? String(body.phone).trim() : "";
+      const emailInput = body.email ? String(body.email).trim().toLowerCase() : "";
 
-      const { data: existing, error: lookupErr } = await sb
-        .from("hosts").select("id, otp_expiry").ilike("email", emailLc).maybeSingle();
-      if (lookupErr) throw lookupErr;
-      if (!existing) return json({ error: "No host account found for this email" }, 404);
+      let existing: Record<string, unknown> | null = null;
+      if (phone) {
+        if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: "Enter a valid 10-digit mobile number" }, 400);
+        const { data, error } = await sb.from("hosts").select("id, email, otp_expiry").eq("phone", phone).maybeSingle();
+        if (error) throw error;
+        existing = data as Record<string, unknown> | null;
+        if (!existing) return json({ error: "No host account found for this phone number" }, 404);
+      } else if (emailInput) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) return json({ error: "Invalid email address" }, 400);
+        const { data, error } = await sb.from("hosts").select("id, email, otp_expiry").ilike("email", emailInput).maybeSingle();
+        if (error) throw error;
+        existing = data as Record<string, unknown> | null;
+        if (!existing) return json({ error: "No host account found for this email" }, 404);
+      } else {
+        return json({ error: "Enter your phone number or email" }, 400);
+      }
 
-      const ex = existing as Record<string, unknown>;
-      if (ex.otp_expiry) {
-        const sentAt = new Date(ex.otp_expiry as string).getTime() - 10 * 60 * 1000;
+      const resolvedEmail = existing.email as string | null;
+      if (!resolvedEmail) return json({ error: "This account has no email on file — contact support" }, 400);
+
+      if (existing.otp_expiry) {
+        const sentAt = new Date(existing.otp_expiry as string).getTime() - 10 * 60 * 1000;
         if (Date.now() - sentAt < 60 * 1000)
           return json({ error: "Please wait a moment before requesting another code" }, 429);
       }
@@ -75,11 +91,11 @@ Deno.serve(async (req) => {
       const otpExpiry = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       const { error: updErr } = await sb.from("hosts").update({
         otp, otp_expiry: otpExpiry, otp_attempts: 0, otp_attempts_locked_until: null,
-      }).eq("id", ex.id as string);
+      }).eq("id", existing.id as string);
       if (updErr) throw updErr;
 
-      await sendHostOtpEmail(emailLc, otp);
-      return json({ success: true, message: "OTP sent" });
+      await sendHostOtpEmail(resolvedEmail, otp);
+      return json({ success: true, message: "OTP sent", email: resolvedEmail });
     }
 
     // POST /verify-otp — body: {email, otp}. Locked after 5 fails for 15 min.

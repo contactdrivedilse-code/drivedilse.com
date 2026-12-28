@@ -2835,8 +2835,9 @@ window.addEventListener('scroll',function(){
     <div id="host-login-screen" class="host-screen" style="display:none">
       <div class="card host-panel" style="max-width:420px">
         <div class="host-panel-title">Host Login</div>
-        <div class="host-panel-sub" id="host-login-sub">Enter the email you used to sign up — we'll send you a login code.</div>
+        <div class="host-panel-sub" id="host-login-sub">Enter your phone number or the email you used to sign up — we'll send a login code to your email.</div>
         <div id="host-login-err" class="host-err" style="display:none"></div>
+        <input class="inp" id="host-login-phone" placeholder="Phone number" maxlength="10" inputmode="numeric" style="margin-bottom:10px">
         <input class="inp" id="host-login-email" placeholder="Email" style="margin-bottom:10px">
         <input class="inp" id="host-login-otp" placeholder="6-digit code" maxlength="6" inputmode="numeric" style="margin-bottom:10px;display:none">
         <button class="btn btn-y btn-md" style="width:100%" id="host-login-btn" onclick="hostLoginContinue()">Send Code</button>
@@ -8583,6 +8584,14 @@ function hostApiFetch(path, opts){
   });
 }
 
+function hostMaskEmail(email){
+  var parts = String(email || "").split("@");
+  if(parts.length !== 2) return email;
+  var name = parts[0];
+  var masked = name.length <= 2 ? name.charAt(0) + "*" : name.charAt(0) + "***" + name.charAt(name.length - 1);
+  return masked + "@" + parts[1];
+}
+
 function hostShowLogin(){
   document.getElementById("host-step-0").style.display = "none";
   document.getElementById("host-step-program").style.display = "none";
@@ -8590,12 +8599,15 @@ function hostShowLogin(){
   document.getElementById("host-step-6").style.display = "none";
   document.getElementById("host-login-screen").style.display = "flex";
   hostLoginSentTo = null;
+  document.getElementById("host-login-phone").style.display = "block";
+  document.getElementById("host-login-phone").value = "";
+  document.getElementById("host-login-phone").disabled = false;
   document.getElementById("host-login-email").value = "";
   document.getElementById("host-login-email").disabled = false;
   document.getElementById("host-login-otp").value = "";
   document.getElementById("host-login-otp").style.display = "none";
   document.getElementById("host-login-btn").textContent = "Send Code";
-  document.getElementById("host-login-sub").textContent = "Enter the email you used to sign up — we'll send you a login code.";
+  document.getElementById("host-login-sub").textContent = "Enter your phone number or the email you used to sign up — we'll send a login code to your email.";
   document.getElementById("host-login-err").style.display = "none";
   window.scrollTo(0,0);
 }
@@ -8611,6 +8623,7 @@ function hostShowReturningLogin(email){
   document.getElementById("host-step-6").style.display = "none";
   document.getElementById("host-login-screen").style.display = "flex";
   hostLoginSentTo = email;
+  document.getElementById("host-login-phone").style.display = "none";
   document.getElementById("host-login-email").value = email;
   document.getElementById("host-login-email").disabled = true;
   document.getElementById("host-login-otp").value = "";
@@ -8627,20 +8640,28 @@ async function hostLoginContinue(){
   var btn = document.getElementById("host-login-btn");
 
   if(!hostLoginSentTo){
+    var phone = document.getElementById("host-login-phone").value.trim();
     var email = document.getElementById("host-login-email").value.trim();
-    if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    if(!phone && !email){
+      errEl.textContent = "Enter your phone number or email."; errEl.style.display = "block"; return;
+    }
+    if(phone && !/^[6-9]\d{9}$/.test(phone)){
+      errEl.textContent = "Enter a valid 10-digit mobile number."; errEl.style.display = "block"; return;
+    }
+    if(!phone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       errEl.textContent = "Enter a valid email address."; errEl.style.display = "block"; return;
     }
     btn.disabled = true;
     try {
-      await hostApiFetch("/host-auth/send-otp", {
+      var resp = await hostApiFetch("/host-auth/send-otp", {
         method: "POST", headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({ email: email }),
+        body: JSON.stringify(phone ? { phone: phone } : { email: email }),
       });
-      hostLoginSentTo = email;
+      hostLoginSentTo = resp.email;
+      document.getElementById("host-login-phone").disabled = true;
       document.getElementById("host-login-email").disabled = true;
       document.getElementById("host-login-otp").style.display = "block";
-      document.getElementById("host-login-sub").textContent = "Code sent to " + email + ". Enter it below.";
+      document.getElementById("host-login-sub").textContent = "Code sent to " + hostMaskEmail(resp.email) + ". Enter it below.";
       btn.textContent = "Verify Code";
     } catch(e){
       errEl.textContent = e.message || "Could not send code."; errEl.style.display = "block";

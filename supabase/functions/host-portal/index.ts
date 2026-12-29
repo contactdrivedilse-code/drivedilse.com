@@ -49,6 +49,15 @@ function mapHost(h: Record<string, unknown>) {
   };
 }
 
+async function signPath(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
+  return data?.signedUrl ?? null;
+}
+async function signPaths(paths: string[]): Promise<string[]> {
+  return (await Promise.all(paths.map(signPath))).filter((u): u is string => !!u);
+}
+
 async function mapHostCar(c: Record<string, unknown>) {
   const [rcDocUrl, rcBackDocUrl, insuranceDocUrl, pucDocUrl] = await Promise.all(
     ["rc_doc_url", "rc_back_doc_url", "insurance_doc_url", "puc_doc_url"].map(async (col) => {
@@ -58,11 +67,20 @@ async function mapHostCar(c: Record<string, unknown>) {
       return data?.signedUrl ?? null;
     }),
   );
-  const photoPaths = (c.photo_urls as string[] | null) ?? [];
-  const photoUrls = (await Promise.all(photoPaths.map(async (path) => {
-    const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
-    return data?.signedUrl ?? null;
-  }))).filter((u): u is string => !!u);
+
+  // Photos are split into named categories (cover / exterior / interior /
+  // license plate), mirroring how guest-facing marketplaces like Zoomcar
+  // structure a host's car-photo set. `photoUrls` below stays as a flattened
+  // union purely so older "does this car have any photos at all" checks
+  // (profile-completeness nudge, missing-docs count) keep working unchanged.
+  const [coverPhotoUrl, exteriorPhotoUrls, interiorPhotoUrls, licensePlatePhotoUrl] = await Promise.all([
+    signPath(c.cover_photo_url as string | null),
+    signPaths((c.exterior_photo_urls as string[] | null) ?? []),
+    signPaths((c.interior_photo_urls as string[] | null) ?? []),
+    signPath(c.license_plate_photo_url as string | null),
+  ]);
+  const photoUrls = [coverPhotoUrl, ...exteriorPhotoUrls, ...interiorPhotoUrls, licensePlatePhotoUrl]
+    .filter((u): u is string => !!u);
 
   const listedCarId = (c.listed_car_id as string | null) ?? null;
   let pauses: { id: unknown; from: unknown; to: unknown; note: unknown }[] = [];
@@ -97,6 +115,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     seats: c.seats, transmission: c.transmission, status: c.status,
     registrationNumber: c.registration_number ?? null,
     rcDocUrl, rcBackDocUrl, insuranceDocUrl, pucDocUrl, photoUrls, listedCarId, pauses,
+    coverPhotoUrl, exteriorPhotoUrls, interiorPhotoUrls, licensePlatePhotoUrl,
     unlistRequestedAt: c.unlist_requested_at ?? null,
     pickupAddress: c.pickup_address ?? null,
     rating, reviewCount, cancellationRate90d,
@@ -299,20 +318,31 @@ Deno.serve(async (req) => {
       return json({ success: true });
     }
 
-    const photosMatch = path.match(/^\/cars\/([^/]+)\/photos$/);
+    // POST /cars/:id/photos/:category — category is one of cover, exterior,
+    // interior, plate (exterior-with-license-plate). cover/plate hold a
+    // single photo each (re-uploading replaces it); exterior/interior are
+    // arrays, capped at 6 photos, new uploads appended.
+    const PHOTO_CATEGORY_COL: Record<string, string> = {
+      cover: "cover_photo_url", exterior: "exterior_photo_urls",
+      interior: "interior_photo_urls", plate: "license_plate_photo_url",
+    };
+    const photosMatch = path.match(/^\/cars\/([^/]+)\/photos\/(cover|exterior|interior|plate)$/);
     if (req.method === "POST" && photosMatch) {
-      const hostCarId = photosMatch[1];
-      const { data: car } = await sb.from("host_cars").select("photo_urls").eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
+      const [, hostCarId, category] = photosMatch;
+      const col = PHOTO_CATEGORY_COL[category];
+      const single = category === "cover" || category === "plate";
+      const { data: car } = await sb.from("host_cars").select(col).eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
       if (!car) return json({ error: "Listing not found" }, 404);
 
       const fd = await req.formData();
       const newPaths: string[] = [];
-      for (let i = 0; i < 3; i++) {
+      const maxFiles = single ? 1 : 6;
+      for (let i = 0; i < maxFiles; i++) {
         const file = fd.get("photo" + i) as File | null;
         if (!file) break;
         if (!ALLOWED_IMG_TYPES.has(file.type)) return json({ error: `photo${i}: only JPEG, PNG, or WEBP accepted` }, 400);
         if (file.size > MAX_IMG_BYTES) return json({ error: `photo${i}: must be smaller than 5 MB` }, 400);
-        const storagePath = `${hostCarId}/photo_${i}_${Date.now()}.${extFor(file.type)}`;
+        const storagePath = `${hostCarId}/${category}_${i}_${Date.now()}.${extFor(file.type)}`;
         const buf = new Uint8Array(await file.arrayBuffer());
         const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
         if (upErr) throw upErr;
@@ -320,10 +350,13 @@ Deno.serve(async (req) => {
       }
       if (!newPaths.length) return json({ error: "At least one photo is required" }, 400);
 
-      const current = ((car as Record<string, unknown>).photo_urls as string[]) ?? [];
-      await sb.from("host_cars").update({
-        photo_urls: [...current, ...newPaths], updated_at: new Date().toISOString(),
-      }).eq("id", hostCarId);
+      if (single) {
+        await sb.from("host_cars").update({ [col]: newPaths[0], updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      } else {
+        const current = ((car as Record<string, unknown>)[col] as string[]) ?? [];
+        const combined = [...current, ...newPaths].slice(0, 6);
+        await sb.from("host_cars").update({ [col]: combined, updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      }
       return json({ success: true, uploaded: newPaths.length });
     }
 

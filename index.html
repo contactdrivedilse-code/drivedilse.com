@@ -4190,9 +4190,22 @@ function _pageToHash(id){ return _PAGE_HASH[id] !== undefined ? _PAGE_HASH[id] :
 function _hashToPage(h){ h = (h||'').replace('#','');
   for(var k in _PAGE_HASH){ if(_PAGE_HASH[k]===h) return k; } return 'pg-home'; }
 
+// The floating mobile "Book a Car Now" CTA lives outside the .page system
+// (so it survives page transitions without re-rendering) and is shown by
+// default on mobile via CSS, with a scroll listener narrowing it to "below
+// the home hero" — but that listener only fires on scroll, so navigating
+// straight to another page (no scroll in between) left it visibly stuck on
+// screen there too. Force it off on every non-home page; let the scroll
+// listener resume normal control once back on home.
+function _syncMobCta(pageId){
+  var cta = document.getElementById('mob-cta');
+  if(cta) cta.style.display = (pageId === 'pg-home') ? '' : 'none';
+}
+
 function showPage(id){
   document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
   document.getElementById(id).classList.add("active");
+  _syncMobCta(id);
   window.scrollTo({top:0, left:0, behavior:"instant"});
   if(!_inPopState){
     var hash = _pageToHash(id);
@@ -4212,6 +4225,7 @@ function showPage(id){
     if(el){
       document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
       el.classList.add("active");
+      _syncMobCta(initPage);
     }
   }
   // Seed history: guard entry below + real entry on top
@@ -4255,6 +4269,7 @@ window.addEventListener('popstate', function(e){
     var el = document.getElementById(pgId) || document.getElementById('pg-home');
     document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
     el.classList.add("active");
+    _syncMobCta(el.id);
     window.scrollTo({top:0, left:0, behavior:"instant"});
   }
   _inPopState = false;

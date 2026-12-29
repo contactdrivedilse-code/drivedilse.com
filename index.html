@@ -8553,10 +8553,12 @@ var hostLoginSentTo = null;
 var hostMe = null;
 var hostCars = [];
 
-// Auto-logout after 24h of no host-dashboard activity. The token itself is
-// kept in localStorage (survives reloads/tab closes) so a host doesn't have
-// to log in again every visit — this just clears it if it's gone stale.
-var HOST_SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
+// Auto-logout after 30 days of no host-dashboard activity (matches the
+// token's own server-side lifetime, so this never cuts a session shorter
+// than the token would anyway). The token itself is kept in localStorage
+// (survives reloads/tab closes) so a host doesn't have to log in again
+// every visit — this just clears it if it's gone stale.
+var HOST_SESSION_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
 (function(){
   var last = parseInt(localStorage.getItem("dds_host_last_activity") || "0", 10);
   if(hostAuthToken && (!last || Date.now() - last > HOST_SESSION_IDLE_MS)){

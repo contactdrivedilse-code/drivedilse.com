@@ -9048,7 +9048,8 @@ function renderHdHomeListing(){
     switcherEl.style.display = "none";
   }
   var c = hostCars.filter(function(x){ return x.id === _hdHomeSelectedCarId; })[0];
-  statusEl.innerHTML = renderHdCarBodyHtml(c, true);
+  statusEl.innerHTML = renderHdCarBodyHtml(c, true) +
+    '<button class="btn btn-g btn-sm" style="margin-top:10px;width:100%" onclick="hostShowCarDetail(\''+c.id+'\')">View Details &rarr;</button>';
 }
 
 function hostToggleAddCar(){

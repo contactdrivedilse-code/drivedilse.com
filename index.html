@@ -8324,6 +8324,7 @@ function hostChooseProgram(program){
 }
 
 function showHost(){
+  if(hostAuthToken){ hostShowDashboard(); return; }
   hostData = { hostId: null, hostCarId: null, program: null };
   document.getElementById("host-program-summary").textContent = "";
   ["host-name","host-phone","host-email","host-city","host-car-other-name",

@@ -8816,10 +8816,7 @@ function renderHostProfileScore(host, cars){
 // pause only lives in one place in the DOM so it's never rendered twice.
 function renderHdCarBodyHtml(c, includePause){
   var statusLabel = { draft:"Draft", pending_docs:"Docs Pending", verified:"Verified", active:"Live", paused:"Paused", delisted:"Delisted" }[c.status] || c.status;
-  var missing = [];
-  if(!c.rcDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'rc\')">Upload RC</a>');
-  if(!c.insuranceDocUrl) missing.push('<a onclick="hostUploadDoc(\''+c.id+'\',\'insurance\')">Upload Insurance</a>');
-  if(!c.photoUrls || !c.photoUrls.length) missing.push('<a onclick="hostUploadPhotos(\''+c.id+'\')">Add Photos</a>');
+  var missingCount = (c.rcDocUrl ? 0 : 1) + (c.insuranceDocUrl ? 0 : 1) + ((c.photoUrls && c.photoUrls.length) ? 0 : 1);
 
   var pauseHtml = "";
   var unlistHtml = "";
@@ -8843,7 +8840,7 @@ function renderHdCarBodyHtml(c, includePause){
 
   return '<div class="hd-car-top"><div class="hd-car-name">'+esc(c.name)+'</div>' +
     '<span class="hd-status-badge'+(c.status==="active"?" is-active":"")+'">'+esc(statusLabel)+'</span></div>' +
-    (missing.length ? '<div class="hd-doc-row">'+missing.join(' &middot; ')+'</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
+    (missingCount ? '<div class="hd-doc-row">'+missingCount+' document'+(missingCount!==1?'s':'')+' pending \u2014 view details to upload</div>' : '<div class="hd-doc-row">✓ RC, insurance and photos on file</div>') +
     pauseHtml + unlistHtml;
 }
 

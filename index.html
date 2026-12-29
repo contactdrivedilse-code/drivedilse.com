@@ -3690,9 +3690,6 @@ window.addEventListener('scroll',function(){
         ✅ Photos uploaded! Your check-in OTP has been generated.<br>
         <strong>Ask the DriveDilSe representative to share the OTP</strong> to activate your booking.
       </div>
-      <div id="ci-otp-hint" style="display:none;background:#fff3cd;border:1.5px solid #e8b800;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.82rem;color:#856404">
-        ⚡ <strong>Demo mode</strong> — backend offline. Use OTP <strong style="font-size:1rem;letter-spacing:3px">1234</strong> to continue.
-      </div>
       <div style="margin-bottom:16px">
         <label class="lbl">Check-In OTP</label>
         <input class="inp" type="number" id="ci-otp-input" placeholder="Enter 6-digit OTP" style="font-size:1.2rem;letter-spacing:4px;text-align:center">
@@ -3916,9 +3913,6 @@ window.addEventListener('scroll',function(){
     <div id="co-otp-step" style="display:none">
       <div style="background:#fff8d0;border:1.5px solid var(--yd);border-radius:12px;padding:16px;margin-bottom:20px;font-size:.85rem;line-height:1.6">
         <strong>Get the Check-Out OTP from the DriveDilSe representative</strong> to close your booking and mark it as completed.
-      </div>
-      <div id="co-demo-hint" style="display:none;background:#fff3cd;border:1.5px solid #f5c518;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:.82rem;color:#856404">
-        ⚡ Demo mode — use OTP <strong>1234</strong>
       </div>
       <div style="margin-bottom:16px">
         <label class="lbl">Check-Out OTP</label>
@@ -5813,11 +5807,8 @@ async function vmSendOtp(){
     msg.innerHTML = '<span style="color:#1a5fa8">OTP sent to ' + esc(em) + '</span>';
     armOtpResend("vm", resendBtn);
   } catch(e){
-    // Offline / backend down — show demo OTP
-    document.getElementById("vm-otp-row").style.display = "block";
-    btn.textContent = "Sent"; btn.disabled = true;
-    msg.innerHTML = '<span style="color:#e67e22">⚡ Demo mode — use OTP <strong style="font-size:1rem;letter-spacing:2px">1234</strong></span>';
-    armOtpResend("vm", resendBtn);
+    btn.textContent = "Send OTP"; btn.disabled = false;
+    msg.innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message || "Could not send OTP. Try again.") + '</span>';
   }
 }
 function vmChangeNumber(){
@@ -5860,16 +5851,8 @@ async function vmVerifyOtp(btn){
     updateHeaderAuthUI();
     markVerified(resp.user && resp.user.name, resp.user && resp.user.phone, resp.user && resp.user.email);
   } catch(e){
-    // Accept 1234 as offline test OTP fallback
-    if(otp === "1234"){
-      if(!authToken) authToken = "demo_" + ph + "_" + Date.now();
-      localStorage.setItem("dds_token", authToken);
-      updateHeaderAuthUI();
-      markVerified("", ph, em);
-    } else {
-      document.getElementById("vm-otp-msg").innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message || "Could not verify OTP") + '</span>';
-      if(btn){ btn.disabled = false; btn.textContent = orig; }
-    }
+    document.getElementById("vm-otp-msg").innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message || "Could not verify OTP") + '</span>';
+    if(btn){ btn.disabled = false; btn.textContent = orig; }
   }
 }
 function setAadhaar(input){
@@ -6493,7 +6476,6 @@ function openCheckin(bookingId, carName, pickupStr) {
   ["ci-km-photo-lbl","ci-fuel-photo-lbl"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=id==="ci-km-photo-lbl"?"Gallery":"Gallery"; });
   document.getElementById("ci-photo-err").style.display = "none";
   document.getElementById("ci-otp-err").style.display   = "none";
-  document.getElementById("ci-otp-hint").style.display  = "none";
   document.getElementById("ci-selfie-step").style.display  = "block";
   document.getElementById("ci-photo-step").style.display   = "none";
   document.getElementById("ci-damage-step").style.display  = "none";
@@ -6596,7 +6578,6 @@ async function ciUploadPhotos() {
     document.getElementById("ci-damage-grid").innerHTML = "";
     document.getElementById("ci-photo-step").style.display  = "none";
     document.getElementById("ci-damage-step").style.display = "block";
-    document.getElementById("ci-otp-hint").style.display    = "none";
   } catch(e) {
     var errTxt = e.name === "AbortError" ? "Upload timed out. Check your connection and try again." : (e.message || "Upload failed. Try again.");
     errEl.textContent = "⚠️ " + errTxt;
@@ -6629,18 +6610,8 @@ async function ciVerifyOtp() {
     document.getElementById("ci-success-step").style.display = "block";
     renderProfile();
   } catch(e) {
-    // Demo / offline — accept 1234 or 123456
-    if(otp === "1234" || otp === "123456"){
-      var cache = getCachedBookings();
-      var idx = cache.findIndex(function(b){ return b._id === ciBookingId || b.bookingId === ciBookingId; });
-      if(idx > -1){ cache[idx].status = "active"; localStorage.setItem("dds_bk_cache", JSON.stringify(cache)); }
-      document.getElementById("ci-otp-step").style.display     = "none";
-      document.getElementById("ci-success-step").style.display = "block";
-      renderProfile();
-    } else {
-      document.getElementById("ci-otp-err").textContent = "Incorrect OTP. Use 1234 for testing.";
-      document.getElementById("ci-otp-err").style.display = "block";
-    }
+    document.getElementById("ci-otp-err").textContent = e.message || "Incorrect OTP.";
+    document.getElementById("ci-otp-err").style.display = "block";
   }
 }
 
@@ -6798,7 +6769,6 @@ function openCheckout(bookingId, carName) {
   document.getElementById("co-otp-step").style.display      = "none";
   document.getElementById("co-success-step").style.display  = "none";
   document.getElementById("co-booking-lbl").textContent = carName + " · Enter odometer & fuel, report damage, then OTP to close.";
-  document.getElementById("co-demo-hint").style.display = (!authToken || (authToken && authToken.startsWith("demo_"))) ? "block" : "none";
   openModal("checkout-modal");
 }
 
@@ -6827,17 +6797,8 @@ async function coVerifyOtp() {
     document.getElementById("co-otp-step").style.display    = "none";
     document.getElementById("co-success-step").style.display = "block";
   } catch(e) {
-    // Demo / offline — accept 1234 or 123456 and mark booking completed in cache
-    if(otp === "1234" || otp === "123456"){
-      var cache = getCachedBookings();
-      var idx = cache.findIndex(function(x){ return x._id === coBookingId || x.bookingId === coBookingId; });
-      if(idx > -1){ cache[idx].status = "completed"; localStorage.setItem("dds_bk_cache", JSON.stringify(cache)); }
-      document.getElementById("co-otp-step").style.display    = "none";
-      document.getElementById("co-success-step").style.display = "block";
-    } else {
-      document.getElementById("co-otp-err").textContent = "Incorrect OTP. Use 1234 for testing.";
-      document.getElementById("co-otp-err").style.display = "block";
-    }
+    document.getElementById("co-otp-err").textContent = e.message || "Incorrect OTP.";
+    document.getElementById("co-otp-err").style.display = "block";
   }
 }
 
@@ -8188,15 +8149,8 @@ async function qlSendOtp(){
     resendBtn.style.display = "block";
     armOtpResend("ql", resendBtn);
   } catch(e){
-    // Offline fallback: skip OTP and proceed with a temp token
-    // Show demo OTP for testing when backend is offline
-    document.getElementById("ql-otp-row").style.display = "block";
-    document.getElementById("ql-otp").value = "1234";
-    document.getElementById("ql-msg").innerHTML = '<span style="color:#e67e22;font-weight:700">⚡ Demo OTP: <span style="font-family:monospace;letter-spacing:2px;font-size:1rem">1234</span> (server offline — for testing only)</span>';
-    btn.textContent = "Verify & Continue →"; btn.disabled = false;
-    btn.onclick = qlOfflineProceed;
-    resendBtn.style.display = "block";
-    armOtpResend("ql", resendBtn);
+    btn.textContent = "Send OTP →"; btn.disabled = false;
+    document.getElementById("ql-msg").innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message || "Could not send OTP. Try again.") + '</span>';
   }
 }
 
@@ -8225,22 +8179,6 @@ async function qlVerifyAndPay(){
     document.getElementById("ql-msg").innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message || "Could not verify OTP") + '</span>';
     btn.textContent = "Verify & Pay →"; btn.disabled = false;
   }
-}
-
-function qlOfflineProceed(){
-  var nm = document.getElementById("ql-name").value.trim();
-  var ph = document.getElementById("ql-phone").value.trim();
-  var em = document.getElementById("ql-email").value.trim();
-  // Create a local demo token so the rest of the flow works
-  var demoToken = "demo_" + ph + "_" + Date.now();
-  authToken = demoToken;
-  localStorage.setItem("dds_token", demoToken);
-  updateHeaderAuthUI();
-  userProfile.name  = nm  || userProfile.name  || "Demo User";
-  userProfile.phone = ph  || userProfile.phone || "";
-  userProfile.email = em  || userProfile.email || "";
-  closeModal("quick-login-modal");
-  if(_qlAfterLogin){ _qlAfterLogin(); } else { payNow(); }
 }
 
 // ── MONTHLY LEASE ──────────────────────────────────────────────────────────

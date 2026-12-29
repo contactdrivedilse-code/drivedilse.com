@@ -50,8 +50,8 @@ function mapHost(h: Record<string, unknown>) {
 }
 
 async function mapHostCar(c: Record<string, unknown>) {
-  const [rcDocUrl, insuranceDocUrl] = await Promise.all(
-    ["rc_doc_url", "insurance_doc_url"].map(async (col) => {
+  const [rcDocUrl, rcBackDocUrl, insuranceDocUrl, pucDocUrl] = await Promise.all(
+    ["rc_doc_url", "rc_back_doc_url", "insurance_doc_url", "puc_doc_url"].map(async (col) => {
       const path = c[col] as string | null;
       if (!path) return null;
       const { data } = await sb.storage.from("host-docs").createSignedUrl(path, 15 * 60);
@@ -96,7 +96,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     id: c.id, name: c.name, category: c.category ?? null, fuel: c.fuel,
     seats: c.seats, transmission: c.transmission, status: c.status,
     registrationNumber: c.registration_number ?? null,
-    rcDocUrl, insuranceDocUrl, photoUrls, listedCarId, pauses,
+    rcDocUrl, rcBackDocUrl, insuranceDocUrl, pucDocUrl, photoUrls, listedCarId, pauses,
     unlistRequestedAt: c.unlist_requested_at ?? null,
     pickupAddress: c.pickup_address ?? null,
     rating, reviewCount, cancellationRate90d,
@@ -273,8 +273,9 @@ Deno.serve(async (req) => {
       return json(await mapHostCar(updated as Record<string, unknown>));
     }
 
-    // POST /cars/:id/rc, /insurance, /photos — finish uploads deferred at signup
-    const docMatch = path.match(/^\/cars\/([^/]+)\/(rc|insurance)$/);
+    // POST /cars/:id/rc, /rcBack, /insurance, /puc, /photos — document uploads,
+    // either deferred at signup or added/replaced later from the host's Profile tab.
+    const docMatch = path.match(/^\/cars\/([^/]+)\/(rc|rcBack|insurance|puc)$/);
     if (req.method === "POST" && docMatch) {
       const [, hostCarId, docType] = docMatch;
       const { data: car } = await sb.from("host_cars").select("id").eq("id", hostCarId).eq("host_id", hostId).maybeSingle();
@@ -291,8 +292,10 @@ Deno.serve(async (req) => {
       const { error: upErr } = await sb.storage.from("host-docs").upload(storagePath, buf, { contentType: file.type, upsert: true });
       if (upErr) throw upErr;
 
-      const col = docType === "rc" ? "rc_doc_url" : "insurance_doc_url";
-      await sb.from("host_cars").update({ [col]: storagePath, updated_at: new Date().toISOString() }).eq("id", hostCarId);
+      const colMap: Record<string, string> = {
+        rc: "rc_doc_url", rcBack: "rc_back_doc_url", insurance: "insurance_doc_url", puc: "puc_doc_url",
+      };
+      await sb.from("host_cars").update({ [colMap[docType]]: storagePath, updated_at: new Date().toISOString() }).eq("id", hostCarId);
       return json({ success: true });
     }
 

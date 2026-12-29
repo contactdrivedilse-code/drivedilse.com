@@ -2987,6 +2987,19 @@ window.addEventListener('scroll',function(){
     <!-- PROFILE -->
     <div id="hd-tab-profile" class="hd-tab-panel">
       <div class="host-panel-title" style="font-size:1.4rem;margin-bottom:10px">Profile</div>
+
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Documents</div>
+        <div class="host-panel-sub">RC (front &amp; back), insurance and PUC for each of your cars — required before a car can go live.</div>
+        <div id="hd-profile-docs"></div>
+        <a class="host-skip-link" style="margin-top:10px" onclick="hostGoAddCar()">+ Add Another Car</a>
+      </div>
+
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Policy</div>
+        <div id="hd-profile-policy" class="host-panel-sub"></div>
+      </div>
+
       <div class="card host-panel" style="align-items:stretch">
         <div class="host-panel-title" style="font-size:1rem">Financial Details</div>
         <div class="host-panel-sub">PAN, GSTIN &amp; bank account — where we'll pay out your share after each booking.</div>
@@ -8715,6 +8728,8 @@ async function hostShowDashboard(){
     document.getElementById("hd-financial-gstin").value = me.host.gstin || "";
     renderHostProfileScore(me.host, hostCars);
     renderHostDashCars(hostCars);
+    renderHostProfileDocs(hostCars);
+    renderHostProfilePolicy(me.host);
     renderHdHomeListing();
     loadHostDashBookings();
     if(_hdDetailOpenCarId){
@@ -8790,6 +8805,38 @@ function renderHostDashCars(cars){
       '<button class="btn btn-g btn-sm" style="margin-top:8px;width:100%" onclick="hostShowCarDetail(\''+c.id+'\')">View Details &rarr;</button>' +
     '</div>';
   }).join("");
+}
+
+var HD_DOC_TYPES = [["rc","RC (Front)"],["rcBack","RC (Back)"],["insurance","Insurance"],["puc","PUC"]];
+function renderHostProfileDocs(cars){
+  var box = document.getElementById("hd-profile-docs");
+  if(!cars.length){ box.innerHTML = '<div class="host-panel-sub" style="margin-top:8px">Add a car first to upload its documents.</div>'; return; }
+  box.innerHTML = cars.map(function(c){
+    return '<div style="border-top:1px solid var(--b);padding-top:10px;margin-top:10px">' +
+      '<div style="font-weight:700;margin-bottom:4px">'+esc(c.name)+'</div>' +
+      HD_DOC_TYPES.map(function(d){
+        var has = !!c[d[0]+"DocUrl"];
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:.85rem">' +
+          '<span>'+(has?'✅':'⬜')+' '+d[1]+'</span>' +
+          '<a class="host-skip-link" style="margin-top:0" onclick="hostUploadDoc(\''+c.id+'\',\''+d[0]+'\')">'+(has?'Replace':'Upload')+'</a>' +
+        '</div>';
+      }).join("") +
+    '</div>';
+  }).join("");
+}
+
+function renderHostProfilePolicy(host){
+  var box = document.getElementById("hd-profile-policy");
+  var programLabel = host.program === "assured" ? "Assured" : "Direct";
+  box.innerHTML =
+    '<div style="margin-bottom:6px">You\'re on the <strong>'+esc(programLabel)+'</strong> program — DriveDilSe takes a <strong>'+esc(String(host.commissionPct))+'%</strong> commission on each completed booking; the rest is paid out to your bank account.</div>' +
+    '<div>By listing with us you agree to keep your car\'s documents (RC, insurance, PUC) valid and up to date, and to honour confirmed bookings. Contact support if any of your documents are about to expire.</div>';
+}
+
+function hostGoAddCar(){
+  hostSwitchTab("mycars");
+  var form = document.getElementById("hd-add-car-form");
+  if(form.style.display !== "block") hostToggleAddCar();
 }
 
 var _hdDetailOpenCarId = null;

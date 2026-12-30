@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { json, preflight } from "../_shared/cors.ts";
 import { signJwt } from "../_shared/jwt.ts";
 import { checkRateLimit } from "../_shared/ratelimit.ts";
-import { sendEmail, escapeHtml } from "../_shared/email.ts";
+import { sendEmail, escapeHtml, sendHostDocReminderEmail } from "../_shared/email.ts";
 
 // Host login — same email-OTP + custom-JWT pattern as guest auth
 // (supabase/functions/auth/index.ts), scoped to the `hosts` table instead of
@@ -28,6 +28,29 @@ async function sendHostOtpEmail(email: string, otp: string) {
       <p style="font-size:28px;font-weight:800;letter-spacing:4px">${escapeHtml(otp)}</p>
       <p style="color:#666;font-size:13px">This code expires in 10 minutes. If you didn't request this, you can ignore this email.</p>
     </div>`);
+}
+
+// Finds the host's oldest not-yet-verified car (signed up at least 3 days
+// ago) that's still missing RC or insurance, and reminds them by email —
+// skipped if a reminder already went out in the last 24h for that car.
+async function checkAndSendDocReminder(hostId: string, hostEmail: string, hostName: string): Promise<void> {
+  if (!hostEmail) return;
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: cars } = await sb.from("host_cars")
+    .select("id, name, rc_doc_url, insurance_doc_url, last_doc_reminder_at, created_at")
+    .eq("host_id", hostId).not("status", "in", "(verified,active)").lt("created_at", threeDaysAgo);
+  for (const row of (cars ?? []) as Record<string, unknown>[]) {
+    const missing: string[] = [];
+    if (!row.rc_doc_url) missing.push("RC");
+    if (!row.insurance_doc_url) missing.push("Insurance");
+    if (!missing.length) continue;
+    const lastSent = row.last_doc_reminder_at as string | null;
+    if (lastSent && Date.now() - new Date(lastSent).getTime() < 24 * 60 * 60 * 1000) continue;
+
+    await sendHostDocReminderEmail({ to: hostEmail, hostName, carName: row.name as string, missingDocs: missing });
+    await sb.from("host_cars").update({ last_doc_reminder_at: new Date().toISOString() }).eq("id", row.id as string);
+    break; // one reminder per login is enough
+  }
 }
 
 function mapHost(h: Record<string, unknown>) {
@@ -130,6 +153,12 @@ Deno.serve(async (req) => {
 
       const JWT_SECRET = Deno.env.get("JWT_SECRET")!;
       const token = await signJwt({ hostId: h.id, role: "host" }, JWT_SECRET, 30 * 24 * 60 * 60);
+
+      // Nudge for any car still missing RC/insurance a few days after
+      // signup — at most once a day, piggybacked on login since there's
+      // no cron job in this project.
+      checkAndSendDocReminder(h.id as string, h.email as string, h.name as string).catch((e) => console.error("Doc reminder failed", (e as Error).message));
+
       return json({ token, host: mapHost({ ...h, otp: "", otp_expiry: null }) });
     }
 

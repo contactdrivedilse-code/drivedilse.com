@@ -378,7 +378,7 @@ Deno.serve(async (req) => {
       if (!carIds.length) return json([]);
 
       const { data: bookings, error: bkErr } = await sb.from("bookings")
-        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, created_at")
+        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, host_payout_status, created_at")
         .in("car_id", carIds).order("pickup_date", { ascending: false });
       if (bkErr) throw bkErr;
 
@@ -391,6 +391,7 @@ Deno.serve(async (req) => {
           pickupDate: row.pickup_date, dropDate: row.drop_date, days: row.days,
           status: row.status,
           hostEarning: Math.round(total * (100 - commissionPct) / 100),
+          payoutStatus: row.host_payout_status ?? "pending",
           createdAt: row.created_at,
         };
       }));

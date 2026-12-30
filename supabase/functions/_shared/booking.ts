@@ -1,6 +1,28 @@
 import { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { calcPrice } from "./pricing.ts";
-import { sendBookingConfirmationEmail } from "./email.ts";
+import { sendBookingConfirmationEmail, sendHostNewBookingEmail } from "./email.ts";
+
+// If the booked car belongs to a host, email them — best-effort, never
+// blocks the booking itself on a lookup/email failure.
+export async function notifyHostOfNewBooking(sb: SupabaseClient, car: Record<string, unknown>, opts: {
+  total: number; pickupDate: string; dropDate: string;
+}): Promise<void> {
+  const hostId = car.host_id as string | null;
+  if (!hostId) return;
+  try {
+    const { data: host } = await sb.from("hosts").select("email, name, commission_pct").eq("id", hostId).maybeSingle();
+    const h = host as Record<string, unknown> | null;
+    if (!h || !h.email) return;
+    const commissionPct = Number(h.commission_pct ?? 20);
+    await sendHostNewBookingEmail({
+      to: h.email as string, hostName: (h.name as string) ?? "",
+      carName: car.name as string, pickupDate: opts.pickupDate, dropDate: opts.dropDate,
+      estimatedEarning: Math.round(opts.total * (100 - commissionPct) / 100),
+    });
+  } catch (e) {
+    console.error("Host new-booking email failed", (e as Error).message);
+  }
+}
 
 // Refundable security deposit — fixed platform-wide amount, decided
 // server-side only. Never trust a client-supplied deposit amount; only
@@ -198,6 +220,7 @@ export async function createBooking(sb: SupabaseClient, params: {
       customerPhone: p.phone as string | undefined,
     }).catch((e) => console.error("Booking confirmation email failed", bookingId, (e as Error).message));
   }
+  notifyHostOfNewBooking(sb, c, { total, pickupDate: pickup.toISOString(), dropDate: drop.toISOString() });
 
   return { ok: true, bookingId, booking: booking as Record<string, unknown>, alreadyExisted: false };
 }

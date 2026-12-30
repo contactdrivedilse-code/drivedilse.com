@@ -130,6 +130,69 @@ export async function sendManualBookingAlert(opts: {
   await sendEmail(recipients, `[Manual Booking] ${opts.bookingId} — ${escapeHtml(opts.customerName || "Customer")} | DriveDilSe`, alertHtml).catch(() => {});
 }
 
+// ── Host marketplace emails ──────────────────────────────────────────────
+// Sent when admin's "Approve & List" action turns a verified host car into
+// a real, guest-bookable listing.
+export async function sendHostCarApprovedEmail(opts: {
+  to: string; hostName: string; carName: string;
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, great news — your car <strong>${escapeHtml(opts.carName)}</strong> has been approved and is now live on drivedilse.com! 🎉</p>
+    <p>Guests can now discover and book it. You'll get an email the moment it's booked, and you can track every booking and your earnings any time from your Host Dashboard.</p>
+  </div>`;
+  await sendEmail(opts.to, `Your car is live on DriveDilSe — ${opts.carName}`, html).catch(() => {});
+}
+
+// Sent to the host whenever one of their listed cars gets booked.
+export async function sendHostNewBookingEmail(opts: {
+  to: string; hostName: string; carName: string;
+  pickupDate: string; dropDate: string; estimatedEarning: number;
+}): Promise<void> {
+  const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
+  });
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, your car <strong>${escapeHtml(opts.carName)}</strong> just got booked! 🚗</p>
+    <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+      <tr><td style="color:#888;padding:4px 0">Pickup</td><td style="text-align:right">${fmt(opts.pickupDate)}</td></tr>
+      <tr><td style="color:#888;padding:4px 0">Drop</td><td style="text-align:right">${fmt(opts.dropDate)}</td></tr>
+      <tr><td style="color:#888;padding:4px 0;border-top:1px solid #eee">Your estimated earning</td><td style="text-align:right;font-weight:800;color:#1a7a3c;border-top:1px solid #eee">₹${Number(opts.estimatedEarning).toLocaleString("en-IN")}</td></tr>
+    </table>
+    <p style="color:#666;font-size:13px">See full details any time from your Host Dashboard on drivedilse.com.</p>
+  </div>`;
+  await sendEmail(opts.to, `New booking for ${opts.carName} — DriveDilSe`, html).catch(() => {});
+}
+
+// Sent when admin marks a booking's host payout as paid.
+export async function sendHostPayoutEmail(opts: {
+  to: string; hostName: string; carName: string; amount: number;
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, your payout for the booking on <strong>${escapeHtml(opts.carName)}</strong> has been sent.</p>
+    <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+      <tr><td style="color:#888;padding:4px 0;border-top:1px solid #eee">Amount paid out</td><td style="text-align:right;font-weight:800;color:#1a7a3c;border-top:1px solid #eee">₹${Number(opts.amount).toLocaleString("en-IN")}</td></tr>
+    </table>
+    <p style="color:#666;font-size:13px">It should reflect in your account shortly. You can track every payout from your Host Dashboard on drivedilse.com.</p>
+  </div>`;
+  await sendEmail(opts.to, `Payout sent — ${opts.carName} | DriveDilSe`, html).catch(() => {});
+}
+
+// Sent (at most once a day, triggered on host login) as a nudge when a
+// host car still has required documents missing days after signup.
+export async function sendHostDocReminderEmail(opts: {
+  to: string; hostName: string; carName: string; missingDocs: string[];
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, your car <strong>${escapeHtml(opts.carName)}</strong> is still missing: <strong>${escapeHtml(opts.missingDocs.join(", "))}</strong>.</p>
+    <p>We can't list it for bookings until these are uploaded. It only takes a minute from your Host Dashboard on drivedilse.com.</p>
+  </div>`;
+  await sendEmail(opts.to, `Action needed: finish listing ${opts.carName} — DriveDilSe`, html).catch(() => {});
+}
+
 // Escape user-supplied text before interpolating into email HTML —
 // ticket name/message/reply text all originate from public, unauthenticated input.
 export function escapeHtml(s: unknown): string {

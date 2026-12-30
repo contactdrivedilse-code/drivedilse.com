@@ -2,7 +2,8 @@
 import { json, preflight } from "../_shared/cors.ts";
 import { signJwt, verifyJwt, getBearer } from "../_shared/jwt.ts";
 import { signStorageUrl } from "../_shared/storage.ts";
-import { sendEmail, escapeHtml, sendBookingConfirmationEmail, sendManualBookingAlert } from "../_shared/email.ts";
+import { sendEmail, escapeHtml, sendBookingConfirmationEmail, sendManualBookingAlert, sendHostCarApprovedEmail, sendHostPayoutEmail } from "../_shared/email.ts";
+import { notifyHostOfNewBooking } from "../_shared/booking.ts";
 import { putFile, deleteFile } from "../_shared/github.ts";
 import { slugify, buildBlogPostHtml, buildBlogIndexHtml, buildSitemapXml, type BlogPost } from "../_shared/blog.ts";
 // Zoho Books invoice generation removed
@@ -421,6 +422,7 @@ Deno.serve(async (req) => {
         paymentMode: (paymentMode as string) || "cash",
         notes: notes ? String(notes) : undefined,
       }).catch(() => {});
+      notifyHostOfNewBooking(sb, car as Record<string, unknown>, { total, pickupDate: pickup.toISOString(), dropDate: drop.toISOString() });
 
       return json({ success: true, bookingId, booking: mapBooking(booking as Record<string, unknown>) });
     }
@@ -1943,7 +1945,76 @@ Deno.serve(async (req) => {
 
       await sb.from("host_cars").update({ status: "active", listed_car_id: carId, updated_at: new Date().toISOString() }).eq("id", hostCarId);
 
+      const { data: hostRow } = await sb.from("hosts").select("email, name").eq("id", hc.host_id as string).maybeSingle();
+      const hr = hostRow as Record<string, unknown> | null;
+      if (hr?.email) {
+        sendHostCarApprovedEmail({ to: hr.email as string, hostName: (hr.name as string) ?? "", carName: hc.name as string }).catch(() => {});
+      }
+
       return json({ success: true, car: mapCar(newCar as Record<string, unknown>) }, 201);
+    }
+
+    // GET /hosts/:id/bookings — every booking against this host's listed
+    // cars, newest first, with payout status so admin can track what's
+    // been paid out.
+    const hostBookingsMatch = path.match(/^\/hosts\/([^/]+)\/bookings$/);
+    if (req.method === "GET" && hostBookingsMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const hostId = hostBookingsMatch[1];
+      const { data: host } = await sb.from("hosts").select("commission_pct").eq("id", hostId).maybeSingle();
+      const commissionPct = Number((host as Record<string, unknown> | null)?.commission_pct ?? 20);
+      const { data: myCars } = await sb.from("cars").select("id").eq("host_id", hostId);
+      const carIds = (myCars ?? []).map((c) => (c as Record<string, unknown>).id as string);
+      if (!carIds.length) return json([]);
+      const { data: bookings, error } = await sb.from("bookings")
+        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, host_payout_status, host_payout_at, created_at")
+        .in("car_id", carIds).order("pickup_date", { ascending: false });
+      if (error) throw error;
+      return json((bookings ?? []).map((b) => {
+        const row = b as Record<string, unknown>;
+        const total = Number(row.total ?? 0);
+        return {
+          id: row.id, bookingId: row.booking_id, carId: row.car_id, carName: row.car_name,
+          customer: row.customer, phone: row.phone,
+          pickupDate: row.pickup_date, dropDate: row.drop_date, days: row.days,
+          total, status: row.status,
+          hostEarning: Math.round(total * (100 - commissionPct) / 100),
+          payoutStatus: row.host_payout_status ?? "pending", payoutAt: row.host_payout_at,
+          createdAt: row.created_at,
+        };
+      }));
+    }
+
+    // PUT /hosts/:hostId/bookings/:bookingId/payout — mark a host's share of
+    // a booking as paid/pending. Emails the host when marked paid.
+    const hostPayoutMatch = path.match(/^\/hosts\/([^/]+)\/bookings\/([^/]+)\/payout$/);
+    if (req.method === "PUT" && hostPayoutMatch) {
+      if (!isAdmin) return json({ error: "Admin access required" }, 403);
+      const [, hostId, bookingId] = hostPayoutMatch;
+      const { status } = await req.json() as Record<string, unknown>;
+      const payoutStatus = status === "paid" ? "paid" : "pending";
+
+      const { data: booking, error } = await sb.from("bookings")
+        .update({ host_payout_status: payoutStatus, host_payout_at: payoutStatus === "paid" ? new Date().toISOString() : null })
+        .eq("id", bookingId).select("car_id, car_name, total").maybeSingle();
+      if (error) throw error;
+      if (!booking) return json({ error: "Booking not found" }, 404);
+      const b = booking as Record<string, unknown>;
+
+      if (payoutStatus === "paid") {
+        const [{ data: host }, { data: car }] = await Promise.all([
+          sb.from("hosts").select("email, name, commission_pct").eq("id", hostId).maybeSingle(),
+          sb.from("cars").select("host_id").eq("id", b.car_id as string).maybeSingle(),
+        ]);
+        const h = host as Record<string, unknown> | null;
+        if ((car as Record<string, unknown> | null)?.host_id !== hostId) return json({ error: "Booking does not belong to this host" }, 400);
+        if (h?.email) {
+          const commissionPct = Number(h.commission_pct ?? 20);
+          const amount = Math.round(Number(b.total ?? 0) * (100 - commissionPct) / 100);
+          sendHostPayoutEmail({ to: h.email as string, hostName: (h.name as string) ?? "", carName: b.car_name as string, amount }).catch(() => {});
+        }
+      }
+      return json({ success: true });
     }
 
     // POST /hosts/cars/:id/unlist — reverses "Approve & List": permanently

@@ -287,6 +287,9 @@ body{font-family:'Inter',sans-serif;background:var(--w);color:var(--t);-webkit-f
 .hd-booking-car{font-weight:800;font-size:.86rem}
 .hd-booking-meta{font-size:.76rem;color:var(--ts)}
 .hd-booking-earning{font-weight:800;color:#1a7a3c;font-size:.92rem;white-space:nowrap}
+.hd-payout-badge{font-size:.68rem;font-weight:700;margin-top:2px}
+.hd-payout-badge.paid{color:#1a7a3c}
+.hd-payout-badge.pending{color:var(--ts)}
 .hd-pause-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--yd);background:rgba(201,160,16,.08);border:1px solid rgba(201,160,16,.25);border-radius:8px;padding:8px 10px;margin-top:6px;flex-wrap:wrap}
 .hd-tab-panel{display:none}
 .hd-tab-panel.active{display:block}
@@ -9297,7 +9300,8 @@ function renderHostDashBookings(){
     return '<div class="hd-booking-row">' +
       '<div><div class="hd-booking-car">'+esc(b.carName)+'</div>' +
       '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
-      '<div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
+      '<div style="text-align:right"><div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
+      '<div class="hd-payout-badge '+(b.payoutStatus==="paid"?"paid":"pending")+'">'+(b.payoutStatus==="paid"?"✓ Paid":"Pending payout")+'</div></div>' +
       '</div>';
   }).join("");
 }

@@ -147,27 +147,32 @@ Deno.serve(async (req) => {
       });
     }
 
-    // PUT /bank — update payout bank details + PAN/GSTIN (PAN and GSTIN are
-    // both optional — most hosts are individuals without a GSTIN, and some
-    // sign up before they have their PAN handy).
+    // PUT /bank — update payout details (either a bank account or a UPI ID —
+    // the host picks one via a payout-method dropdown on the frontend) plus
+    // PAN/GSTIN (both optional — most hosts are individuals without a
+    // GSTIN, and some sign up before they have their PAN handy).
     if (req.method === "PUT" && path === "/bank") {
       const body = await req.json() as Record<string, unknown>;
-      const accountHolder = String(body.accountHolder ?? "").trim();
-      const accountNumber = String(body.accountNumber ?? "").trim();
-      const ifsc = String(body.ifsc ?? "").trim().toUpperCase();
-      const upiId = body.upiId ? String(body.upiId).trim() : null;
+      const accountHolder = body.accountHolder ? String(body.accountHolder).trim() : "";
+      const accountNumber = body.accountNumber ? String(body.accountNumber).trim() : "";
+      const ifsc = body.ifsc ? String(body.ifsc).trim().toUpperCase() : "";
+      const upiId = body.upiId ? String(body.upiId).trim() : "";
       const pan = body.pan ? String(body.pan).trim().toUpperCase() : null;
       const gstin = body.gstin ? String(body.gstin).trim().toUpperCase() : null;
 
-      if (!accountHolder) return json({ error: "Account holder name is required" }, 400);
-      if (!/^\d{9,18}$/.test(accountNumber)) return json({ error: "Enter a valid account number (9-18 digits)" }, 400);
-      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return json({ error: "Enter a valid IFSC code" }, 400);
+      const wantsBank = !!(accountHolder || accountNumber || ifsc);
+      if (!wantsBank && !upiId) return json({ error: "Enter your bank account details or a UPI ID" }, 400);
+      if (wantsBank) {
+        if (!accountHolder) return json({ error: "Account holder name is required" }, 400);
+        if (!/^\d{9,18}$/.test(accountNumber)) return json({ error: "Enter a valid account number (9-18 digits)" }, 400);
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return json({ error: "Enter a valid IFSC code" }, 400);
+      }
       if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return json({ error: "Enter a valid 10-character PAN" }, 400);
       if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return json({ error: "Enter a valid 15-character GSTIN" }, 400);
 
       const { error } = await sb.from("hosts").update({
-        bank_account_holder: accountHolder, bank_account_number: accountNumber,
-        bank_ifsc: ifsc, upi_id: upiId, pan, gstin, updated_at: new Date().toISOString(),
+        bank_account_holder: accountHolder || null, bank_account_number: accountNumber || null,
+        bank_ifsc: ifsc || null, upi_id: upiId || null, pan, gstin, updated_at: new Date().toISOString(),
       }).eq("id", hostId);
       if (error) throw error;
       return json({ success: true });

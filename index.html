@@ -3004,15 +3004,26 @@ window.addEventListener('scroll',function(){
       <div class="card host-panel" style="align-items:stretch">
         <div class="host-panel-title" style="font-size:1rem">Financial Details</div>
         <div class="host-panel-sub">PAN, GSTIN &amp; bank account — where we'll pay out your share after each booking.</div>
+        <select class="inp" id="hd-payout-method" style="margin-bottom:10px" onchange="hostOnPayoutMethodChange()">
+          <option value="">Select payout method…</option>
+          <option value="bank">Bank Account</option>
+          <option value="upi">UPI</option>
+        </select>
         <div id="hd-bank-err" class="host-err" style="display:none"></div>
         <div id="hd-bank-ok" style="display:none;color:#1a7a3c;font-size:.84rem;font-weight:700;margin-bottom:8px">✓ Details saved</div>
-        <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
-        <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
-        <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
-        <input class="inp" id="hd-bank-upi" placeholder="UPI ID (optional)" style="margin-bottom:10px">
-        <input class="inp" id="hd-financial-pan" placeholder="PAN (optional)" style="margin-bottom:10px;text-transform:uppercase">
-        <input class="inp" id="hd-financial-gstin" placeholder="GSTIN (optional, if registered)" style="margin-bottom:12px;text-transform:uppercase">
-        <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
+        <div id="hd-payout-form" style="display:none">
+          <div id="hd-bank-fields" style="display:none">
+            <input class="inp" id="hd-bank-holder" placeholder="Account holder name" style="margin-bottom:10px">
+            <input class="inp" id="hd-bank-number" placeholder="Account number" inputmode="numeric" style="margin-bottom:10px">
+            <input class="inp" id="hd-bank-ifsc" placeholder="IFSC code" style="margin-bottom:10px;text-transform:uppercase">
+          </div>
+          <div id="hd-upi-fields" style="display:none">
+            <input class="inp" id="hd-bank-upi" placeholder="UPI ID" style="margin-bottom:10px">
+          </div>
+          <input class="inp" id="hd-financial-pan" placeholder="PAN (optional)" style="margin-bottom:10px;text-transform:uppercase">
+          <input class="inp" id="hd-financial-gstin" placeholder="GSTIN (optional, if registered)" style="margin-bottom:12px;text-transform:uppercase">
+          <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
+        </div>
       </div>
       <button class="btn btn-g btn-md" style="width:100%" onclick="hostDashboardLogout()">Log Out</button>
     </div>
@@ -8730,6 +8741,9 @@ async function hostShowDashboard(){
     document.getElementById("hd-bank-upi").value = me.host.upiId || "";
     document.getElementById("hd-financial-pan").value = me.host.pan || "";
     document.getElementById("hd-financial-gstin").value = me.host.gstin || "";
+    document.getElementById("hd-payout-method").value =
+      (me.host.bankAccountHolder || me.host.bankAccountNumber) ? "bank" : (me.host.upiId ? "upi" : "");
+    hostOnPayoutMethodChange();
     renderHostProfileScore(me.host, hostCars);
     renderHostDashCars(hostCars);
     renderHostProfileDocs(hostCars);
@@ -9178,15 +9192,24 @@ function hostUploadPhotos(carId, category){
   input.click();
 }
 
+function hostOnPayoutMethodChange(){
+  var method = document.getElementById("hd-payout-method").value;
+  document.getElementById("hd-payout-form").style.display = method ? "block" : "none";
+  document.getElementById("hd-bank-fields").style.display = method === "bank" ? "block" : "none";
+  document.getElementById("hd-upi-fields").style.display = method === "upi" ? "block" : "none";
+}
+
 async function hostSaveBank(){
   var errEl = document.getElementById("hd-bank-err");
   var okEl = document.getElementById("hd-bank-ok");
   errEl.style.display = "none"; okEl.style.display = "none";
+  var method = document.getElementById("hd-payout-method").value;
+  if(!method){ errEl.textContent = "Select a payout method first."; errEl.style.display = "block"; return; }
   var body = {
-    accountHolder: document.getElementById("hd-bank-holder").value.trim(),
-    accountNumber: document.getElementById("hd-bank-number").value.trim(),
-    ifsc: document.getElementById("hd-bank-ifsc").value.trim(),
-    upiId: document.getElementById("hd-bank-upi").value.trim() || undefined,
+    accountHolder: method === "bank" ? document.getElementById("hd-bank-holder").value.trim() : undefined,
+    accountNumber: method === "bank" ? document.getElementById("hd-bank-number").value.trim() : undefined,
+    ifsc: method === "bank" ? document.getElementById("hd-bank-ifsc").value.trim() : undefined,
+    upiId: method === "upi" ? (document.getElementById("hd-bank-upi").value.trim() || undefined) : undefined,
     pan: document.getElementById("hd-financial-pan").value.trim() || undefined,
     gstin: document.getElementById("hd-financial-gstin").value.trim() || undefined,
   };

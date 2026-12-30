@@ -117,7 +117,12 @@ Deno.serve(async (req) => {
       }).eq("id", existing.id as string);
       if (updErr) throw updErr;
 
-      await sendHostOtpEmail(resolvedEmail, otp);
+      try {
+        await sendHostOtpEmail(resolvedEmail, otp);
+      } catch (e) {
+        console.error("sendHostOtpEmail failed:", (e as Error).message);
+        return json({ error: "Could not send the verification email. Please try again in a moment." }, 500);
+      }
       return json({ success: true, message: "OTP sent", email: resolvedEmail });
     }
 

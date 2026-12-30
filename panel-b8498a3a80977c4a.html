@@ -1459,7 +1459,6 @@ async function renderTab(tab){
 
 // ── Host Marketplace (Phase A, internal only — not linked anywhere public) ──
 var HOSTS_CACHE = [];
-var HOSTS_ROADMAP_CACHE = [];
 var _hostModalId = "";
 var _hostModalCars = [];
 var _hostCarDocsOpenId = "";
@@ -1469,20 +1468,18 @@ async function renderHosts(isLocal, c){
     c.innerHTML = '<div class="page-title">Hosts</div><div class="page-sub">Could not load — please log in again.</div>';
     return;
   }
-  var hosts = [], metrics = null, roadmap = [];
+  var hosts = [], metrics = null;
   try {
     var r = await Promise.all([
       adminFetch("/admin/hosts"),
       adminFetch("/admin/hosts/metrics"),
-      adminFetch("/admin/hosts/roadmap"),
     ]);
-    hosts = r[0]; metrics = r[1]; roadmap = r[2];
+    hosts = r[0]; metrics = r[1];
   } catch(e){
     c.innerHTML = '<div class="page-title">Hosts</div><div class="page-sub">Failed to load: '+esc(e.message)+'</div>';
     return;
   }
   HOSTS_CACHE = hosts;
-  HOSTS_ROADMAP_CACHE = roadmap;
 
   var statHtml = [
     {icon:"🏠", val:String(metrics.totalHosts), lbl:"Total Hosts"},
@@ -1514,16 +1511,10 @@ async function renderHosts(isLocal, c){
         }).join("") +
       '</select>' +
     '</div>' +
-    '<div class="v-grid" id="host-cards-container"></div>' +
-    '<div style="margin-top:30px">' +
-      '<div class="page-title" style="font-size:1.05rem">90-Day Roadmap</div>' +
-      '<div class="page-sub" style="margin-bottom:12px">From the partner proposal’s own Section 9/10 — tick items off as they’re actually done.</div>' +
-      '<div id="host-roadmap-container"></div>' +
-    '</div>';
+    '<div class="v-grid" id="host-cards-container"></div>';
 
   renderHostCards();
   renderCommissionResult();
-  renderHostRoadmap();
 }
 
 function hostStatusLabel(s){
@@ -1843,40 +1834,6 @@ async function deleteHostCarDoc(carId, docType){
     var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
     _hostModalCars = fresh;
     renderHostCarsList();
-  } catch(e){ toast("Failed: "+e.message, "error"); }
-}
-
-function renderHostRoadmap(){
-  var container = document.getElementById("host-roadmap-container");
-  var phases = [
-    {key:"setup", label:"Weeks 1–2: Set Up"},
-    {key:"trust_stack", label:"Phase 1 (Days 1–30): Build the Trust Stack"},
-    {key:"direct_launch", label:"Phase 2a (Weeks 5–6): Launch DriveDilSe Direct"},
-    {key:"reliability", label:"Phase 2b (Weeks 7–8): Make Direct Reliable"},
-    {key:"cabs_travel", label:"Phase 3 (Days 61–90): Cabs and Travel"},
-  ];
-  container.innerHTML = phases.map(function(p){
-    var items = HOSTS_ROADMAP_CACHE.filter(function(r){ return r.phase === p.key; }).sort(function(a,b){ return a.sortOrder-b.sortOrder; });
-    var doneCount = items.filter(function(i){ return i.done; }).length;
-    return '<div style="margin-bottom:16px">' +
-      '<div style="font-weight:700;font-size:.85rem;margin-bottom:6px">'+p.label+' <span style="color:var(--ts);font-weight:400">('+doneCount+'/'+items.length+')</span></div>' +
-      '<div style="display:flex;flex-direction:column;gap:4px">' +
-        items.map(function(i){
-          return '<label style="display:flex;align-items:flex-start;gap:8px;font-size:.8rem;cursor:pointer;'+(i.done?'opacity:.55;text-decoration:line-through':'')+'">' +
-            '<input type="checkbox" '+(i.done?'checked':'')+' style="margin-top:2px" onchange="toggleRoadmapItem(\''+i.id+'\',this.checked)">' +
-            '<span>'+esc(i.item)+'</span>' +
-          '</label>';
-        }).join("") +
-      '</div>' +
-    '</div>';
-  }).join("");
-}
-
-async function toggleRoadmapItem(id, done){
-  try {
-    await adminFetch("/admin/hosts/roadmap/"+id, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({done:done}) });
-    HOSTS_ROADMAP_CACHE = HOSTS_ROADMAP_CACHE.map(function(i){ return i.id===id ? Object.assign({},i,{done:done}) : i; });
-    renderHostRoadmap();
   } catch(e){ toast("Failed: "+e.message, "error"); }
 }
 

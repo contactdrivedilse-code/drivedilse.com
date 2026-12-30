@@ -118,10 +118,6 @@ async function mapHostCar(c: Record<string, unknown>) {
   };
 }
 
-function mapRoadmapItem(r: Record<string, unknown>) {
-  return { id: r.id, phase: r.phase, sortOrder: r.sort_order, item: r.item, done: r.done ?? false, doneAt: r.done_at ?? null };
-}
-
 function mapCoupon(c: Record<string, unknown>) {
   return {
     _id: c.id, id: c.id, code: c.code, title: c.title,
@@ -1804,28 +1800,6 @@ Deno.serve(async (req) => {
           "travelAddOnAttachRate", "outstationCabTrips",
         ],
       });
-    }
-
-    // GET /hosts/roadmap — the seeded 90-day checklist, grouped by phase
-    if (req.method === "GET" && path === "/hosts/roadmap") {
-      if (!isAdmin) return json({ error: "Admin access required" }, 403);
-      const { data, error } = await sb.from("host_roadmap_checklist")
-        .select("*").order("phase", { ascending: true }).order("sort_order", { ascending: true });
-      if (error) throw error;
-      return json((data ?? []).map((r) => mapRoadmapItem(r as Record<string, unknown>)));
-    }
-
-    // PUT /hosts/roadmap/:id — tick/untick a checklist item
-    const roadmapItemMatch = path.match(/^\/hosts\/roadmap\/([^/]+)$/);
-    if (req.method === "PUT" && roadmapItemMatch) {
-      if (!isAdmin) return json({ error: "Admin access required" }, 403);
-      const { done } = await req.json() as { done: boolean };
-      const { data, error } = await sb.from("host_roadmap_checklist")
-        .update({ done: !!done, done_at: done ? new Date().toISOString() : null })
-        .eq("id", roadmapItemMatch[1]).select("*").maybeSingle();
-      if (error) throw error;
-      if (!data) return json({ error: "Checklist item not found" }, 404);
-      return json(mapRoadmapItem(data as Record<string, unknown>));
     }
 
     // POST /hosts/cars/:id/docs — upload a compliance document for a host's car

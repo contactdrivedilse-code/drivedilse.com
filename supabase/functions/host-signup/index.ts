@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { json, preflight } from "../_shared/cors.ts";
 import { checkRateLimit } from "../_shared/ratelimit.ts";
+import { sendHostLeadAlertEmail } from "../_shared/email.ts";
 
 // Public, unauthenticated intake for the "Host & Earn" signup flow on the
 // website. Intentionally has no admin/user auth — this is a lead form, not
@@ -55,6 +56,9 @@ Deno.serve(async (req) => {
       if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: "Enter a valid 10-digit Indian mobile number" }, 400);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "A valid email address is required — it's how you'll log in to your Host Dashboard" }, 400);
       if (!carName) return json({ error: "Car name is required" }, 400);
+      const idProofType = body.idProofType ? String(body.idProofType).trim() : "";
+      const idProofNumber = body.idProofNumber ? String(body.idProofNumber).trim() : "";
+      if (!idProofType || !idProofNumber) return json({ error: "An identity document (Aadhaar, DL, or PAN) is required" }, 400);
 
       const program = body.program === "assured" ? "assured" : "direct";
       const commissionPct = program === "assured" ? 40 : 20;
@@ -86,6 +90,7 @@ Deno.serve(async (req) => {
           const { data, error: hostErr } = await sb.from("hosts").insert({
             name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
             referral_code: referralCode, referred_by_host_id: referredByHostId,
+            id_proof_type: idProofType, id_proof_number: idProofNumber,
           }).select("id").maybeSingle();
           if (hostErr) {
             if ((hostErr as { code?: string }).code === "23505") { referralCode = generateReferralCode(); continue; }
@@ -111,7 +116,26 @@ Deno.serve(async (req) => {
       if (carErr) throw carErr;
       const hostCarId = (car as Record<string, unknown>).id as string;
 
+      sendHostLeadAlertEmail({
+        name, phone, email, carName,
+        category: body.category ? String(body.category) : "—",
+        program,
+      }).catch(() => {});
+
       return json({ hostId, hostCarId }, 201);
+    }
+
+    // POST /:hostId/consent — records acceptance of the Host & Guest
+    // Marketplace terms, right when the host actually ticks the consent
+    // checkboxes (step 4 of the wizard), not at the earlier /lead step
+    // where the listing itself is created.
+    const consentMatch = path.match(/^\/([^/]+)\/consent$/);
+    if (req.method === "POST" && consentMatch) {
+      const hostId = consentMatch[1];
+      const { data: existing } = await sb.from("hosts").select("id").eq("id", hostId).maybeSingle();
+      if (!existing) return json({ error: "Host not found" }, 404);
+      await sb.from("hosts").update({ tnc_accepted_at: new Date().toISOString() }).eq("id", hostId);
+      return json({ success: true });
     }
 
     // POST /:hostCarId/rc — registration certificate upload

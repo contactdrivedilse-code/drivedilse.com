@@ -90,6 +90,9 @@ function mapHost(h: Record<string, unknown>, carCount: number, referralCount?: n
     reliabilityScore: h.reliability_score ?? 100, notes: h.notes ?? "",
     referralCode: h.referral_code ?? null, referredByHostId: h.referred_by_host_id ?? null,
     referralCount: referralCount ?? 0,
+    tncAcceptedAt: h.tnc_accepted_at ?? null,
+    idProofType: h.id_proof_type ?? null, idProofNumber: h.id_proof_number ?? null,
+    idProofStatus: h.id_proof_status ?? "pending",
     carCount, createdAt: h.created_at, updatedAt: h.updated_at,
   };
 }
@@ -2164,6 +2167,7 @@ Deno.serve(async (req) => {
           ["program", "program"], ["commissionPct", "commission_pct"], ["status", "status"],
           ["source", "source"], ["pan", "pan"], ["gstin", "gstin"],
           ["reliabilityScore", "reliability_score"], ["notes", "notes"],
+          ["idProofType", "id_proof_type"], ["idProofNumber", "id_proof_number"], ["idProofStatus", "id_proof_status"],
         ];
         for (const [k, col] of fields) if (body[k] !== undefined) upd[col] = body[k];
         const { data, error } = await sb.from("hosts").update(upd).eq("id", hostId).select("*").maybeSingle();

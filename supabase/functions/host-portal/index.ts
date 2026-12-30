@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { json, preflight } from "../_shared/cors.ts";
 import { verifyJwt, getHostToken } from "../_shared/jwt.ts";
 import { pauseExpiredHostCars } from "../_shared/host-marketplace.ts";
+import { checkRateLimit } from "../_shared/ratelimit.ts";
 
 // Host dashboard backend. Every route requires the host's own JWT
 // (x-host-token header, issued by host-auth) and every query is scoped
@@ -485,6 +486,9 @@ Deno.serve(async (req) => {
     // POST /support — raise a new ticket, tagged with this host's id so the
     // admin panel can tell it apart from a guest ticket.
     if (req.method === "POST" && path === "/support") {
+      const rl = await checkRateLimit(sb, req, "host-support", 5, 3600);
+      if (!rl.allowed) return json({ error: "Too many tickets submitted. Please try again later." }, 429);
+
       const body = await req.json() as Record<string, unknown>;
       const message = body.message ? String(body.message).trim() : "";
       if (!message) return json({ error: "Please describe your issue" }, 400);

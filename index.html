@@ -2745,7 +2745,16 @@ window.addEventListener('scroll',function(){
         <input class="inp" id="host-name" placeholder="Full name" style="margin-bottom:10px">
         <input class="inp" id="host-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" style="margin-bottom:10px">
         <input class="inp" id="host-email" placeholder="Email — you'll use this to log in later" style="margin-bottom:10px">
-        <input class="inp" id="host-city" placeholder="City">
+        <input class="inp" id="host-city" placeholder="City" style="margin-bottom:10px">
+        <div style="display:flex;gap:10px">
+          <select class="inp" id="host-id-proof-type">
+            <option value="">ID type</option>
+            <option value="Aadhaar">Aadhaar</option>
+            <option value="Driving Licence">Driving Licence</option>
+            <option value="PAN">PAN</option>
+          </select>
+          <input class="inp" id="host-id-proof-number" placeholder="ID number">
+        </div>
       </div>
 
       <!-- Step 2: Car Basics -->
@@ -4261,6 +4270,12 @@ function showPage(id){
 
 // On refresh: restore the page that was open from the URL hash
 (function(){
+  // /host is a plain marketing-friendly deep link (rewritten to this file by
+  // vercel.json) straight into the Host & Earn wizard — go through showHost()
+  // rather than showPage() so hostData/the form actually get initialized.
+  if(location.pathname.replace(/\/$/,'') === '/host'){
+    setTimeout(function(){ if(typeof showHost === 'function') showHost(); }, 0);
+  }
   var initHash = location.hash.replace('#','');
   var initPage = initHash ? _hashToPage(initHash) : 'pg-home';
   if(initPage !== 'pg-home'){
@@ -8361,9 +8376,10 @@ function hostChooseProgram(program){
 
 function showHost(){
   if(hostAuthToken){ hostShowDashboard(); return; }
-  hostData = { hostId: null, hostCarId: null, program: null };
+  hostData = { hostId: null, hostCarId: null, program: null, consentRecorded: false };
   document.getElementById("host-program-summary").textContent = "";
   ["host-name","host-phone","host-email","host-city","host-car-other-name",
+   "host-id-proof-type","host-id-proof-number",
    "host-rc-file","host-insurance-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.value = "";
   });
@@ -8454,6 +8470,8 @@ async function hostContinue(){
     if(!name) return hostShowErr("Please enter your name.");
     if(!/^[6-9]\d{9}$/.test(phone)) return hostShowErr("Enter a valid 10-digit mobile number.");
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return hostShowErr("Enter a valid email — you'll use it to log in to your Host Dashboard.");
+    if(!document.getElementById("host-id-proof-type").value) return hostShowErr("Please select an ID type.");
+    if(!document.getElementById("host-id-proof-number").value.trim()) return hostShowErr("Please enter your ID number.");
 
     // Already signed up before? Skip straight to logging them in instead of
     // re-running the whole wizard (which would otherwise create a duplicate
@@ -8497,6 +8515,8 @@ async function hostContinue(){
           transmission: document.getElementById("host-car-transmission").value,
           seats: Number(document.getElementById("host-car-seats").value) || undefined,
           referralCode: hostReferralCodeFromUrl() || undefined,
+          idProofType: document.getElementById("host-id-proof-type").value,
+          idProofNumber: document.getElementById("host-id-proof-number").value.trim(),
         }),
       });
       hostData.hostId = resp.hostId; hostData.hostCarId = resp.hostCarId;
@@ -8549,6 +8569,13 @@ async function hostContinue(){
   if(hostStep === 4){
     if(!document.getElementById("host-consent-docs").checked || !document.getElementById("host-consent-terms").checked)
       return hostShowErr("Please confirm both checkboxes to continue.");
+
+    if(!hostData.consentRecorded){
+      try {
+        await apiFetch("/host-signup/" + hostData.hostId + "/consent", { method: "POST" });
+        hostData.consentRecorded = true;
+      } catch(e){ /* non-blocking — admin can still see the checkbox was ticked client-side */ }
+    }
 
     var otpRow = document.getElementById("host-final-otp-row");
     var email = document.getElementById("host-email").value.trim();

@@ -222,6 +222,27 @@ export async function sendHostCancellationPenaltyEmail(opts: {
   await sendEmail(opts.to, `Cancellation penalty applied — ${opts.carName} | DriveDilSe`, html).catch(() => {});
 }
 
+// Sent to the owner addresses the instant a new host lead comes in, so
+// admin knows to review and verify documents without having to poll the panel.
+export async function sendHostLeadAlertEmail(opts: {
+  name: string; phone: string; email?: string; carName: string; category: string; program: string;
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616;margin-bottom:4px">New Host Lead 🏠</h2>
+    <p style="color:#555;font-size:13px;margin-top:0">DriveDilSe — ${new Date().toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})}</p>
+    <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+      <tr style="background:#f5f5f5"><td style="padding:8px 10px;color:#555">Name</td><td style="padding:8px 10px;font-weight:600">${escapeHtml(opts.name)}</td></tr>
+      <tr><td style="padding:8px 10px;color:#555">Phone</td><td style="padding:8px 10px;font-weight:600">${escapeHtml(opts.phone)}</td></tr>
+      ${opts.email ? `<tr style="background:#f5f5f5"><td style="padding:8px 10px;color:#555">Email</td><td style="padding:8px 10px;font-weight:600">${escapeHtml(opts.email)}</td></tr>` : ""}
+      <tr${opts.email ? "" : ' style="background:#f5f5f5"'}><td style="padding:8px 10px;color:#555">Car</td><td style="padding:8px 10px;font-weight:600">${escapeHtml(opts.carName)}</td></tr>
+      <tr><td style="padding:8px 10px;color:#555">Category</td><td style="padding:8px 10px">${escapeHtml(opts.category)}</td></tr>
+      <tr style="background:#f5f5f5"><td style="padding:8px 10px;color:#555">Program</td><td style="padding:8px 10px">${escapeHtml(opts.program)}</td></tr>
+    </table>
+    <p style="color:#888;font-size:12px">Review and verify documents in the admin panel's Hosts tab.</p>
+  </div>`;
+  await sendEmail(OWNER_EMAILS, `[New Host Lead] ${opts.name} — ${opts.carName} | DriveDilSe`, html).catch(() => {});
+}
+
 // Escape user-supplied text before interpolating into email HTML —
 // ticket name/message/reply text all originate from public, unauthenticated input.
 export function escapeHtml(s: unknown): string {

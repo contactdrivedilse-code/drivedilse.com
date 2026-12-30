@@ -38,7 +38,7 @@ async function getHost(req: Request): Promise<string | null> {
 function mapHost(h: Record<string, unknown>) {
   return {
     id: h.id, name: h.name, phone: h.phone, email: h.email, city: h.city,
-    program: h.program, commissionPct: h.commission_pct, status: h.status,
+    program: h.program, status: h.status,
     bankAccountHolder: h.bank_account_holder ?? "",
     bankAccountNumber: h.bank_account_number ?? "",
     bankIfsc: h.bank_ifsc ?? "",
@@ -389,7 +389,7 @@ Deno.serve(async (req) => {
           id: row.id, bookingId: row.booking_id, carId: row.car_id, carName: row.car_name,
           customer: row.customer, phone: row.phone,
           pickupDate: row.pickup_date, dropDate: row.drop_date, days: row.days,
-          total, status: row.status,
+          status: row.status,
           hostEarning: Math.round(total * (100 - commissionPct) / 100),
           createdAt: row.created_at,
         };

@@ -4,6 +4,7 @@ import { signJwt, verifyJwt, getBearer } from "../_shared/jwt.ts";
 import { signStorageUrl } from "../_shared/storage.ts";
 import { sendEmail, escapeHtml, sendBookingConfirmationEmail, sendManualBookingAlert, sendHostCarApprovedEmail, sendHostPayoutEmail } from "../_shared/email.ts";
 import { notifyHostOfNewBooking } from "../_shared/booking.ts";
+import { pauseExpiredHostCars } from "../_shared/host-marketplace.ts";
 import { putFile, deleteFile } from "../_shared/github.ts";
 import { slugify, buildBlogPostHtml, buildBlogIndexHtml, buildSitemapXml, type BlogPost } from "../_shared/blog.ts";
 // Zoho Books invoice generation removed
@@ -81,12 +82,14 @@ function mapCar(c: Record<string, unknown>, pauses: Record<string, unknown>[] = 
   };
 }
 
-function mapHost(h: Record<string, unknown>, carCount: number) {
+function mapHost(h: Record<string, unknown>, carCount: number, referralCount?: number) {
   return {
     id: h.id, name: h.name, phone: h.phone ?? null, email: h.email ?? null, city: h.city ?? null,
     program: h.program, commissionPct: h.commission_pct, status: h.status,
     source: h.source ?? null, pan: h.pan ?? null, gstin: h.gstin ?? null,
     reliabilityScore: h.reliability_score ?? 100, notes: h.notes ?? "",
+    referralCode: h.referral_code ?? null, referredByHostId: h.referred_by_host_id ?? null,
+    referralCount: referralCount ?? 0,
     carCount, createdAt: h.created_at, updatedAt: h.updated_at,
   };
 }
@@ -1450,6 +1453,7 @@ Deno.serve(async (req) => {
         _id: t.id, id: t.id, name: t.name, phone: t.phone, email: t.email ?? "",
         message: t.message, status: t.status, createdAt: t.created_at,
         replyMessage: t.reply_message ?? "", replyImageUrl: t.reply_image_url ?? "", repliedAt: t.replied_at,
+        hostId: t.host_id ?? null,
       })));
     }
 
@@ -2072,6 +2076,7 @@ Deno.serve(async (req) => {
     if (path === "/hosts") {
       if (!isAdmin) return json({ error: "Admin access required" }, 403);
       if (req.method === "GET") {
+        await pauseExpiredHostCars(sb);
         const { data: hostRows, error } = await sb.from("hosts").select("*").order("created_at", { ascending: false });
         if (error) throw error;
         const { data: carRows } = await sb.from("host_cars").select("host_id");
@@ -2080,7 +2085,16 @@ Deno.serve(async (req) => {
           const hid = c.host_id as string;
           carCounts[hid] = (carCounts[hid] ?? 0) + 1;
         }
-        return json((hostRows ?? []).map((h) => mapHost(h as Record<string, unknown>, carCounts[(h as Record<string, unknown>).id as string] ?? 0)));
+        const referralCounts: Record<string, number> = {};
+        for (const h of (hostRows ?? []) as Record<string, unknown>[]) {
+          const refBy = h.referred_by_host_id as string | null;
+          if (refBy) referralCounts[refBy] = (referralCounts[refBy] ?? 0) + 1;
+        }
+        return json((hostRows ?? []).map((h) => mapHost(
+          h as Record<string, unknown>,
+          carCounts[(h as Record<string, unknown>).id as string] ?? 0,
+          referralCounts[(h as Record<string, unknown>).id as string] ?? 0,
+        )));
       }
       if (req.method === "POST") {
         const body = await req.json() as Record<string, unknown>;

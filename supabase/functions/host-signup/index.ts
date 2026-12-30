@@ -18,6 +18,13 @@ const ALLOWED_IMG_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "imag
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
 const MAX_IMG_BYTES = 5 * 1024 * 1024;
 
+function generateReferralCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I — avoids misread codes
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
 function extFor(mime: string): string {
   if (mime.includes("pdf")) return "pdf";
   if (mime.includes("png")) return "png";
@@ -61,11 +68,33 @@ Deno.serve(async (req) => {
       if (existingHost) {
         hostId = (existingHost as Record<string, unknown>).id as string;
       } else {
-        const { data: host, error: hostErr } = await sb.from("hosts").insert({
-          name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
-        }).select("id").maybeSingle();
-        if (hostErr) throw hostErr;
-        hostId = (host as Record<string, unknown>).id as string;
+        // Resolve an optional referral code to the referring host — invalid/
+        // unknown codes are silently ignored rather than blocking signup.
+        let referredByHostId: string | null = null;
+        const referralCodeInput = body.referralCode ? String(body.referralCode).trim().toUpperCase() : "";
+        if (referralCodeInput) {
+          const { data: referrer } = await sb.from("hosts").select("id").eq("referral_code", referralCodeInput).maybeSingle();
+          referredByHostId = (referrer as Record<string, unknown> | null)?.id as string ?? null;
+        }
+
+        // Referral codes are generated optimistically and retried on the rare
+        // collision — six chars from a 33-char alphabet makes a clash very
+        // unlikely, but the unique constraint is the real guarantee.
+        let referralCode = generateReferralCode();
+        let host: Record<string, unknown> | null = null;
+        for (let attempt = 0; attempt < 5 && !host; attempt++) {
+          const { data, error: hostErr } = await sb.from("hosts").insert({
+            name, phone, email, city, program, commission_pct: commissionPct, status: "lead", source: "website",
+            referral_code: referralCode, referred_by_host_id: referredByHostId,
+          }).select("id").maybeSingle();
+          if (hostErr) {
+            if ((hostErr as { code?: string }).code === "23505") { referralCode = generateReferralCode(); continue; }
+            throw hostErr;
+          }
+          host = data as Record<string, unknown>;
+        }
+        if (!host) throw new Error("Could not generate a unique referral code");
+        hostId = host.id as string;
       }
 
       const seats = Number(body.seats);
@@ -156,6 +185,35 @@ Deno.serve(async (req) => {
         photo_urls: [...current, ...newPaths], updated_at: new Date().toISOString(),
       }).eq("id", hostCarId);
       return json({ success: true, uploaded: newPaths.length });
+    }
+
+    // GET /earnings-estimate?category=SUV — a lightweight, read-only signal
+    // for the signup wizard: what cars in this category actually earned
+    // over the last 30 days, split the same way the host's own payout will
+    // be (80% direct / 60% assured). No PII — just an aggregate.
+    if (req.method === "GET" && path === "/earnings-estimate") {
+      const category = url.searchParams.get("category") || "";
+      if (!category) return json({ error: "category is required" }, 400);
+
+      const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: carsInCat } = await sb.from("cars").select("id").eq("category", category);
+      const carIds = (carsInCat ?? []).map((c) => (c as Record<string, unknown>).id as string);
+      if (!carIds.length) return json({ available: false });
+
+      const { data: bookings } = await sb.from("bookings").select("total, car_id")
+        .in("car_id", carIds).in("status", ["confirmed", "active", "completed"]).gte("created_at", since30);
+      if (!bookings || !bookings.length) return json({ available: false });
+
+      const totalRevenue = bookings.reduce((sum, b) => sum + Number((b as Record<string, unknown>).total ?? 0), 0);
+      const distinctCars = new Set(bookings.map((b) => (b as Record<string, unknown>).car_id as string)).size || carIds.length;
+      const avgRevenuePerCar = totalRevenue / distinctCars;
+
+      return json({
+        available: true,
+        avgDirectEarning: Math.round(avgRevenuePerCar * 0.8),
+        avgAssuredEarning: Math.round(avgRevenuePerCar * 0.6),
+        bookingCount: bookings.length,
+      });
     }
 
     return json({ error: "Not found" }, 404);

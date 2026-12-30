@@ -1546,6 +1546,7 @@ function renderHostCards(){
           '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">'+programLabel+'</span>' +
           '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">'+h.commissionPct+'% commission</span>' +
           '<span style="font-size:.7rem;background:var(--wg);border:1px solid var(--b);padding:3px 9px;border-radius:20px">\u{1F697} '+h.carCount+' car'+(h.carCount!==1?'s':'')+'</span>' +
+          (h.referralCount ? '<span style="font-size:.7rem;background:#dcfce7;color:#16a34a;padding:3px 9px;border-radius:20px">🎁 Referred '+h.referralCount+'</span>' : '') +
         '</div>' +
         '<button class="btn btn-y btn-sm" style="width:100%" onclick=\'openHostModal('+JSON.stringify(h)+')\'>View / Edit</button>' +
       '</div>' +
@@ -1725,17 +1726,26 @@ function renderHostCarsList(){
   if(!_hostModalCars.length){ list.innerHTML = '<div class="page-sub">No cars added yet.</div>'; return; }
   list.innerHTML = _hostModalCars.map(function(car){
     var docsOpen = _hostCarDocsOpenId === car.id;
+    var expiryFieldMap = {rc:"rcExpiry", insurance:"insuranceExpiry", puc:"pucExpiry", fitness:"fitnessExpiry"};
+    var todayStr = new Date().toISOString().slice(0,10);
     var docsHtml = !docsOpen ? "" : '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">' +
       HOST_DOC_TYPES.map(function(d){
         var fieldMap = {rc:"rcDocUrl", insurance:"insuranceDocUrl", puc:"pucDocUrl", fitness:"fitnessDocUrl"};
         var hasDoc = car[fieldMap[d.type]];
+        var expiryVal = car[expiryFieldMap[d.type]] || "";
+        var isExpired = expiryVal && expiryVal < todayStr;
         return '<div style="background:var(--wg);border:1px solid var(--b);border-radius:8px;padding:10px">' +
-          '<div style="font-weight:700;font-size:.78rem;margin-bottom:6px">'+d.label+(hasDoc?' <span style="color:#16a34a">&#10003;</span>':'')+'</div>' +
+          '<div style="font-weight:700;font-size:.78rem;margin-bottom:6px">'+d.label+(hasDoc?' <span style="color:#16a34a">&#10003;</span>':'')+(isExpired?' <span style="color:#dc2626">⚠ Expired</span>':'')+'</div>' +
           '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
             '<input type="file" id="hdoc-file-'+car.id+'-'+d.type+'" accept=".pdf,.jpg,.jpeg,.png,.webp" style="flex:1;min-width:120px;font-size:.75rem">' +
             '<button class="btn btn-y btn-sm" onclick="uploadHostCarDoc(\''+car.id+'\',\''+d.type+'\')">Upload</button>' +
             (hasDoc ? '<a class="btn btn-sm" style="background:#dbeafe;color:#1d4ed8;border:none;text-decoration:none" href="'+hasDoc+'" target="_blank" rel="noopener" download>⬇</a>' : '') +
             (hasDoc ? '<button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:none" onclick="deleteHostCarDoc(\''+car.id+'\',\''+d.type+'\')">Remove</button>' : '') +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-top:6px">' +
+            '<label style="font-size:.7rem;color:var(--ts)">Expiry:</label>' +
+            '<input type="date" class="inp" style="max-width:150px;font-size:.75rem" id="hdoc-expiry-'+car.id+'-'+d.type+'" value="'+esc(expiryVal)+'">' +
+            '<button class="btn btn-g btn-sm" onclick="saveHostCarExpiry(\''+car.id+'\',\''+d.type+'\')">Save</button>' +
           '</div>' +
         '</div>';
       }).join("") +
@@ -1748,9 +1758,10 @@ function renderHostCarsList(){
         }).join("") +
       '</div>';
 
+    var anyExpired = ["rc","insurance","puc"].some(function(t){ var v = car[expiryFieldMap[t]]; return v && v < todayStr; });
     return '<div style="background:var(--w);border:1px solid var(--b);border-radius:10px;padding:12px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-        '<div><div style="font-weight:700;font-size:.85rem">'+esc(car.name)+'</div>' +
+        '<div><div style="font-weight:700;font-size:.85rem">'+esc(car.name)+(anyExpired?' <span style="color:#dc2626;font-size:.72rem">⚠ Doc expired</span>':'')+'</div>' +
         '<div style="font-size:.72rem;color:var(--ts)">'+esc(car.category||"—")+' · '+esc(car.registrationNumber||"no reg #")+'</div></div>' +
         '<select class="inp" style="max-width:140px" onchange="updateHostCarStatus(\''+car.id+'\',this.value)">' +
           ['draft','pending_docs','verified','active','paused','delisted'].map(function(s){
@@ -1876,6 +1887,20 @@ async function deleteHostCarDoc(carId, docType){
   try {
     await adminFetch("/admin/hosts/cars/"+carId+"/docs", { method:"DELETE", headers:{"Content-Type":"application/json"}, body:JSON.stringify({docType:docType}) });
     toast("Document removed.", "success");
+    var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
+    _hostModalCars = fresh;
+    renderHostCarsList();
+  } catch(e){ toast("Failed: "+e.message, "error"); }
+}
+
+var HOST_EXPIRY_FIELD_MAP = {rc:"rcExpiry", insurance:"insuranceExpiry", puc:"pucExpiry", fitness:"fitnessExpiry"};
+async function saveHostCarExpiry(carId, docType){
+  var val = document.getElementById("hdoc-expiry-"+carId+"-"+docType).value;
+  var body = {};
+  body[HOST_EXPIRY_FIELD_MAP[docType]] = val || null;
+  try {
+    await adminFetch("/admin/hosts/cars/"+carId, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    toast("Expiry date saved.", "success");
     var fresh = await adminFetch("/admin/hosts/"+_hostModalId+"/cars");
     _hostModalCars = fresh;
     renderHostCarsList();
@@ -5879,7 +5904,7 @@ async function renderTickets(isLocal, c){
     return '<div class="card" style="margin-bottom:10px'+(isResolved?';opacity:.7':'')+'">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">' +
         '<div style="flex:1">' +
-          '<div style="font-weight:800;font-size:.92rem">'+esc(t.name)+' <span class="sbadge '+(isResolved?"sb-act":"sb-pend")+'" style="margin-left:8px">'+(isResolved?"Resolved":"Open")+'</span></div>' +
+          '<div style="font-weight:800;font-size:.92rem">'+esc(t.name)+' <span class="sbadge '+(isResolved?"sb-act":"sb-pend")+'" style="margin-left:8px">'+(isResolved?"Resolved":"Open")+'</span>'+(t.hostId?' <span style="font-size:.68rem;background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:12px;margin-left:4px">HOST</span>':'')+'</div>' +
           '<div style="font-size:.78rem;color:var(--ts);margin-top:2px">📞 '+esc(t.phone)+(t.email?' &nbsp;·&nbsp; ✉️ '+esc(t.email):'')+' &nbsp;·&nbsp; '+new Date(t.createdAt).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+'</div>' +
           '<div style="font-size:.85rem;margin-top:10px;background:var(--wg);border-radius:8px;padding:10px 12px">'+esc(t.message)+'</div>' +
           replyBlock +

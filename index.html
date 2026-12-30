@@ -2758,13 +2758,14 @@ window.addEventListener('scroll',function(){
           <option value="">Select company first</option>
         </select>
         <input class="inp" id="host-car-other-name" placeholder="Car name (e.g. Mahindra Thar LX)" style="margin-bottom:10px;display:none">
-        <select class="inp" id="host-car-category" style="margin-bottom:10px">
+        <select class="inp" id="host-car-category" style="margin-bottom:10px" onchange="hostShowEarningsEstimate(this.value)">
           <option value="">Category</option>
           <option value="compact">Compact / Hatchback</option>
           <option value="premium">Premium Sedan</option>
           <option value="MPV">MPV</option>
           <option value="SUV">SUV</option>
         </select>
+        <div id="host-earnings-estimate" style="display:none;background:var(--wg);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.82rem"></div>
         <div style="display:flex;gap:10px;margin-bottom:10px">
           <select class="inp" id="host-car-fuel">
             <option value="Petrol">Petrol</option>
@@ -2944,6 +2945,7 @@ window.addEventListener('scroll',function(){
         <button class="hd-pill-tab" id="hd-pill-completed" data-val="completed" onclick="hostSetBookingsTab('completed',this)">Completed</button>
         <button class="hd-pill-tab" id="hd-pill-cancelled" data-val="cancelled" onclick="hostSetBookingsTab('cancelled',this)">Cancelled</button>
       </div>
+      <div id="hd-car-compare" style="display:none;margin-bottom:12px"></div>
       <div id="hd-bookings-list"></div>
     </div>
 
@@ -3028,6 +3030,25 @@ window.addEventListener('scroll',function(){
           <button class="btn btn-y btn-md" onclick="hostSaveBank()">Save Financial Details</button>
         </div>
       </div>
+
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Refer a Host</div>
+        <div class="host-panel-sub">Know someone with a car to list? Share your code — we'll know they came from you.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <div id="hd-referral-code" style="flex:1;font-weight:800;font-size:1.1rem;letter-spacing:2px;background:var(--wg);border-radius:8px;padding:10px 14px;text-align:center">—</div>
+          <button class="btn btn-g btn-sm" onclick="hostCopyReferralLink()">Copy Link</button>
+        </div>
+      </div>
+
+      <div class="card host-panel" style="align-items:stretch">
+        <div class="host-panel-title" style="font-size:1rem">Support</div>
+        <div class="host-panel-sub">Something not working, or a question about your listing or payout?</div>
+        <textarea class="inp" id="hd-support-message" rows="3" placeholder="Describe your issue…" style="margin-top:8px;margin-bottom:8px"></textarea>
+        <div id="hd-support-err" class="host-err" style="display:none"></div>
+        <button class="btn btn-y btn-sm" onclick="hostSubmitSupportTicket()">Send</button>
+        <div id="hd-support-tickets" style="margin-top:12px"></div>
+      </div>
+
       <button class="btn btn-g btn-md" style="width:100%" onclick="hostDashboardLogout()">Log Out</button>
     </div>
 
@@ -8404,6 +8425,24 @@ function hostBack(){
 
 function hostSkipPhotos(){ hostGoToStep(4); }
 
+async function hostShowEarningsEstimate(category){
+  var box = document.getElementById("host-earnings-estimate");
+  if(!category){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.textContent = "Checking recent earnings for this category…";
+  try {
+    var est = await apiFetch("/host-signup/earnings-estimate?category=" + encodeURIComponent(category));
+    if(!est.available){ box.style.display = "none"; return; }
+    var program = hostData.program || "direct";
+    var amount = program === "assured" ? est.avgAssuredEarning : est.avgDirectEarning;
+    box.innerHTML = "📈 Cars like this earned hosts an estimated <strong>₹" + amount.toLocaleString("en-IN") + "</strong> on average over the last 30 days on the " + (program === "assured" ? "Assured" : "Direct") + " program.";
+  } catch(e){ box.style.display = "none"; }
+}
+
+function hostReferralCodeFromUrl(){
+  try { return new URLSearchParams(window.location.search).get("hostref") || ""; } catch(e){ return ""; }
+}
+
 async function hostContinue(){
   hostHideErr();
   var btn = document.getElementById("host-continue-btn");
@@ -8457,6 +8496,7 @@ async function hostContinue(){
           fuel: document.getElementById("host-car-fuel").value,
           transmission: document.getElementById("host-car-transmission").value,
           seats: Number(document.getElementById("host-car-seats").value) || undefined,
+          referralCode: hostReferralCodeFromUrl() || undefined,
         }),
       });
       hostData.hostId = resp.hostId; hostData.hostCarId = resp.hostCarId;
@@ -8733,6 +8773,7 @@ async function hostShowDashboard(){
   document.getElementById("hd-earnings-total").textContent = "";
   hostHideAddCar();
   hostHidePauseForm();
+  _hdReviewsCache = null;
   try {
     var me = await hostApiFetch("/host-portal/me");
     hostMe = me.host;
@@ -8753,6 +8794,8 @@ async function hostShowDashboard(){
     renderHostProfilePolicy(me.host);
     renderHdHomeListing();
     loadHostDashBookings();
+    document.getElementById("hd-referral-code").textContent = me.host.referralCode || "—";
+    loadHostSupportTickets();
     if(_hdDetailOpenCarId){
       var freshDetailCar = hostCars.filter(function(x){ return x.id === _hdDetailOpenCarId; })[0];
       if(freshDetailCar) document.getElementById("hd-detail-body").innerHTML = hostRenderCarDetailHtml(freshDetailCar);
@@ -8854,6 +8897,43 @@ function renderHostProfilePolicy(host){
     '<div>By listing with us you agree to keep your car\'s documents (RC, insurance, PUC) valid and up to date, and to honour confirmed bookings. Contact support if any of your documents are about to expire.</div>';
 }
 
+function hostCopyReferralLink(){
+  var code = document.getElementById("hd-referral-code").textContent;
+  if(!code || code === "—") return;
+  var link = "https://drivedilse.com/?hostref=" + code;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(link).then(function(){ alert("Referral link copied: "+link); }).catch(function(){ alert(link); });
+  } else {
+    alert(link);
+  }
+}
+
+async function loadHostSupportTickets(){
+  var box = document.getElementById("hd-support-tickets");
+  try {
+    var tickets = await hostApiFetch("/host-portal/support");
+    box.innerHTML = !tickets.length ? "" : tickets.map(function(t){
+      return '<div style="border-top:1px solid var(--b);padding:8px 0;font-size:.82rem">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(t.message)+'</span>' +
+        '<span style="white-space:nowrap;font-weight:700;color:'+(t.status==="resolved"?"#1a7a3c":"var(--ts)")+'">'+esc(t.status)+'</span></div>' +
+        (t.replyMessage ? '<div style="margin-top:4px;background:var(--wg);border-radius:8px;padding:8px;color:var(--ts)">↳ '+esc(t.replyMessage)+'</div>' : '') +
+      '</div>';
+    }).join("");
+  } catch(e){ box.innerHTML = ""; }
+}
+
+async function hostSubmitSupportTicket(){
+  var errEl = document.getElementById("hd-support-err");
+  errEl.style.display = "none";
+  var msg = document.getElementById("hd-support-message").value.trim();
+  if(!msg){ errEl.textContent = "Please describe your issue."; errEl.style.display = "block"; return; }
+  try {
+    await hostApiFetch("/host-portal/support", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ message: msg }) });
+    document.getElementById("hd-support-message").value = "";
+    loadHostSupportTickets();
+  } catch(e){ errEl.textContent = e.message || "Could not send. Please try again."; errEl.style.display = "block"; }
+}
+
 function hostGoAddCar(){
   hostSwitchTab("mycars");
   var form = document.getElementById("hd-add-car-form");
@@ -8944,7 +9024,28 @@ function hostRenderCarDetailHtml(c){
     actionsHtml +
     hostEditCarFormHtml(c) +
     hostDetailPauseFormHtml(c) +
-    analyticsHtml;
+    analyticsHtml +
+    (c.listedCarId && c.reviewCount ? '<a class="host-skip-link" onclick="hostToggleCarReviews(\''+c.id+'\',\''+c.listedCarId+'\')" id="hd-reviews-toggle-'+c.id+'">See '+c.reviewCount+' review'+(c.reviewCount!==1?'s':'')+' &rarr;</a><div id="hd-reviews-box-'+c.id+'" style="display:none;margin-top:8px"></div>' : '');
+}
+
+var _hdReviewsCache = null;
+async function hostToggleCarReviews(carId, listedCarId){
+  var box = document.getElementById("hd-reviews-box-"+carId);
+  if(box.style.display === "block"){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = '<div class="host-panel-sub">Loading reviews…</div>';
+  try {
+    if(!_hdReviewsCache) _hdReviewsCache = await hostApiFetch("/host-portal/reviews");
+    var mine = _hdReviewsCache.reviews.filter(function(r){ return r.carId === listedCarId; });
+    box.innerHTML = !mine.length ? '<div class="host-panel-sub">No reviews yet.</div>' : mine.map(function(r){
+      return '<div style="border-top:1px solid var(--b);padding:8px 0">' +
+        '<div style="font-weight:700;font-size:.82rem">'+'&#9733; '.repeat(r.rating)+'<span style="color:var(--ts);font-weight:400"> · '+esc(r.customerName||"Guest")+' · '+new Date(r.createdAt).toLocaleDateString("en-IN")+'</span></div>' +
+        (r.reviewText ? '<div style="font-size:.82rem;margin-top:4px">'+esc(r.reviewText)+'</div>' : '') +
+      '</div>';
+    }).join("");
+  } catch(e){
+    box.innerHTML = '<div class="host-panel-sub">Could not load reviews.</div>';
+  }
 }
 
 function hostDetailPauseFormHtml(c){
@@ -9295,6 +9396,31 @@ function renderHostDashBookings(){
   document.getElementById("hd-earnings-total").textContent = filtered.length
     ? "Total earned: ₹" + total.toLocaleString("en-IN") + " across " + filtered.length + " booking" + (filtered.length===1?"":"s")
     : "No bookings match this filter.";
+
+  var compareEl = document.getElementById("hd-car-compare");
+  var distinctCarIds = Array.from(new Set(filtered.map(function(b){ return b.carId; })));
+  if(carId === "all" && distinctCarIds.length > 1){
+    var byCar = {};
+    filtered.forEach(function(b){
+      byCar[b.carId] = byCar[b.carId] || { carName: b.carName, earning: 0, count: 0 };
+      byCar[b.carId].earning += (b.hostEarning || 0);
+      byCar[b.carId].count += 1;
+    });
+    var rows = Object.keys(byCar).map(function(id){ return byCar[id]; }).sort(function(a,b){ return b.earning - a.earning; });
+    var maxEarning = Math.max.apply(null, rows.map(function(r){ return r.earning; })) || 1;
+    compareEl.style.display = "block";
+    compareEl.innerHTML = '<div class="host-panel-sub" style="margin-bottom:6px;font-weight:700">Earnings by car</div>' +
+      rows.map(function(r){
+        var pct = Math.round((r.earning / maxEarning) * 100);
+        return '<div style="margin-bottom:8px">' +
+          '<div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:3px"><span>'+esc(r.carName)+'</span><span style="font-weight:700;color:#1a7a3c">₹'+r.earning.toLocaleString("en-IN")+' · '+r.count+' booking'+(r.count===1?'':'s')+'</span></div>' +
+          '<div style="background:var(--wg);border-radius:6px;height:7px;overflow:hidden"><div style="background:#1a7a3c;height:100%;width:'+pct+'%"></div></div>' +
+        '</div>';
+      }).join("");
+  } else {
+    compareEl.style.display = "none";
+    compareEl.innerHTML = "";
+  }
 
   document.getElementById("hd-bookings-list").innerHTML = filtered.map(function(b){
     return '<div class="hd-booking-row">' +

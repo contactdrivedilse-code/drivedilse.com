@@ -193,6 +193,20 @@ export async function sendHostDocReminderEmail(opts: {
   await sendEmail(opts.to, `Action needed: finish listing ${opts.carName} — DriveDilSe`, html).catch(() => {});
 }
 
+// Sent when a listed host car gets auto-paused because its RC/insurance/
+// PUC expiry date has passed — a real liability risk, so this one fires the
+// moment it's detected rather than waiting on any schedule.
+export async function sendHostCarPausedEmail(opts: {
+  to: string; hostName: string; carName: string; expiredDocs: string[];
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, your car <strong>${escapeHtml(opts.carName)}</strong> has been taken off the site because its <strong>${escapeHtml(opts.expiredDocs.join(", "))}</strong> has expired.</p>
+    <p>Upload a valid, current document from your Host Dashboard on drivedilse.com and we'll relist it right away.</p>
+  </div>`;
+  await sendEmail(opts.to, `Action needed: ${opts.carName} removed from DriveDilSe — expired document`, html).catch(() => {});
+}
+
 // Escape user-supplied text before interpolating into email HTML —
 // ticket name/message/reply text all originate from public, unauthenticated input.
 export function escapeHtml(s: unknown): string {

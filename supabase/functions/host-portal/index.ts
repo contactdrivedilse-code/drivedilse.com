@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { json, preflight } from "../_shared/cors.ts";
 import { verifyJwt, getHostToken } from "../_shared/jwt.ts";
+import { pauseExpiredHostCars } from "../_shared/host-marketplace.ts";
 
 // Host dashboard backend. Every route requires the host's own JWT
 // (x-host-token header, issued by host-auth) and every query is scoped
@@ -45,8 +46,29 @@ function mapHost(h: Record<string, unknown>) {
     upiId: h.upi_id ?? "",
     pan: h.pan ?? "",
     gstin: h.gstin ?? "",
+    referralCode: h.referral_code ?? null,
     createdAt: h.created_at,
   };
+}
+
+function generateReferralCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+// Hosts who signed up before the referral program shipped have no code —
+// generate one lazily on their next dashboard load instead of a backfill.
+async function ensureReferralCode(host: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (host.referral_code) return host;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateReferralCode();
+    const { data, error } = await sb.from("hosts").update({ referral_code: code }).eq("id", host.id as string).select("*").maybeSingle();
+    if (!error && data) return data as Record<string, unknown>;
+    if ((error as { code?: string } | null)?.code !== "23505") break;
+  }
+  return host;
 }
 
 async function signPath(path: string | null | undefined): Promise<string | null> {
@@ -134,6 +156,7 @@ Deno.serve(async (req) => {
 
     // GET /me — host profile + all their host_cars
     if (req.method === "GET" && path === "/me") {
+      await pauseExpiredHostCars(sb);
       const [{ data: host, error: hostErr }, { data: cars, error: carsErr }] = await Promise.all([
         sb.from("hosts").select("*").eq("id", hostId).maybeSingle(),
         sb.from("host_cars").select("*").eq("host_id", hostId).order("created_at", { ascending: false }),
@@ -141,8 +164,9 @@ Deno.serve(async (req) => {
       if (hostErr) throw hostErr;
       if (carsErr) throw carsErr;
       if (!host) return json({ error: "Host not found" }, 404);
+      const hostWithCode = await ensureReferralCode(host as Record<string, unknown>);
       return json({
-        host: mapHost(host as Record<string, unknown>),
+        host: mapHost(hostWithCode),
         cars: await Promise.all((cars ?? []).map((c) => mapHostCar(c as Record<string, unknown>))),
       });
     }
@@ -395,6 +419,80 @@ Deno.serve(async (req) => {
           createdAt: row.created_at,
         };
       }));
+    }
+
+    // GET /reviews — every guest review left on the host's own cars, plus
+    // each car's average rating, so they can see how they're doing without
+    // being able to see any other host's data.
+    if (req.method === "GET" && path === "/reviews") {
+      const { data: myCars, error: carsErr } = await sb.from("cars").select("id, name").eq("host_id", hostId);
+      if (carsErr) throw carsErr;
+      const carIds = (myCars ?? []).map((c) => (c as Record<string, unknown>).id as string);
+      if (!carIds.length) return json({ cars: [], reviews: [] });
+      const carNameById: Record<string, string> = {};
+      for (const c of (myCars ?? []) as Record<string, unknown>[]) carNameById[c.id as string] = c.name as string;
+
+      const { data: reviews, error: revErr } = await sb.from("car_reviews")
+        .select("id, car_id, customer_name, rating, review_text, created_at")
+        .in("car_id", carIds).order("created_at", { ascending: false });
+      if (revErr) throw revErr;
+
+      const byCarCount: Record<string, { sum: number; count: number }> = {};
+      for (const r of (reviews ?? []) as Record<string, unknown>[]) {
+        const cid = r.car_id as string;
+        byCarCount[cid] = byCarCount[cid] ?? { sum: 0, count: 0 };
+        byCarCount[cid].sum += Number(r.rating ?? 0);
+        byCarCount[cid].count += 1;
+      }
+
+      return json({
+        cars: carIds.map((id) => ({
+          carId: id, carName: carNameById[id],
+          avgRating: byCarCount[id] ? Math.round((byCarCount[id].sum / byCarCount[id].count) * 10) / 10 : null,
+          reviewCount: byCarCount[id]?.count ?? 0,
+        })),
+        reviews: (reviews ?? []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            id: row.id, carId: row.car_id, carName: carNameById[row.car_id as string],
+            customerName: row.customer_name, rating: row.rating, reviewText: row.review_text,
+            createdAt: row.created_at,
+          };
+        }),
+      });
+    }
+
+    // GET /support — this host's own support tickets, newest first.
+    if (req.method === "GET" && path === "/support") {
+      const { data: tickets, error } = await sb.from("support_tickets")
+        .select("id, message, status, reply_message, replied_at, created_at")
+        .eq("host_id", hostId).order("created_at", { ascending: false });
+      if (error) throw error;
+      return json((tickets ?? []).map((t) => {
+        const row = t as Record<string, unknown>;
+        return {
+          id: row.id, message: row.message, status: row.status,
+          replyMessage: row.reply_message ?? null, repliedAt: row.replied_at ?? null,
+          createdAt: row.created_at,
+        };
+      }));
+    }
+
+    // POST /support — raise a new ticket, tagged with this host's id so the
+    // admin panel can tell it apart from a guest ticket.
+    if (req.method === "POST" && path === "/support") {
+      const body = await req.json() as Record<string, unknown>;
+      const message = body.message ? String(body.message).trim() : "";
+      if (!message) return json({ error: "Please describe your issue" }, 400);
+
+      const { data: host } = await sb.from("hosts").select("name, phone, email").eq("id", hostId).maybeSingle();
+      const h = host as Record<string, unknown> | null;
+      const { error } = await sb.from("support_tickets").insert({
+        host_id: hostId, name: (h?.name as string) ?? "Host", phone: (h?.phone as string) ?? "",
+        email: (h?.email as string) ?? null, message,
+      });
+      if (error) throw error;
+      return json({ success: true }, 201);
     }
 
     return json({ error: "Not found" }, 404);

@@ -402,16 +402,20 @@ Deno.serve(async (req) => {
       if (!carIds.length) return json([]);
 
       const { data: bookings, error: bkErr } = await sb.from("bookings")
-        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, host_payout_status, created_at")
+        .select("id, booking_id, car_id, car_name, customer, pickup_date, drop_date, days, total, status, host_payout_status, created_at")
         .in("car_id", carIds).order("pickup_date", { ascending: false });
       if (bkErr) throw bkErr;
 
+      // Guest's real phone number is intentionally never sent here — hosts
+      // and guests are kept off each other's direct contact to stop repeat
+      // bookings moving off-platform. Anything that needs a call goes
+      // through DriveDilSe's own number instead (see contactNumber below).
       return json((bookings ?? []).map((b) => {
         const row = b as Record<string, unknown>;
         const total = Number(row.total ?? 0);
         return {
           id: row.id, bookingId: row.booking_id, carId: row.car_id, carName: row.car_name,
-          customer: row.customer, phone: row.phone,
+          customer: row.customer, contactNumber: "+917709209765",
           pickupDate: row.pickup_date, dropDate: row.drop_date, days: row.days,
           status: row.status,
           hostEarning: Math.round(total * (100 - commissionPct) / 100),

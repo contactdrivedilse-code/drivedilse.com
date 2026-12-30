@@ -9425,7 +9425,8 @@ function renderHostDashBookings(){
   document.getElementById("hd-bookings-list").innerHTML = filtered.map(function(b){
     return '<div class="hd-booking-row">' +
       '<div><div class="hd-booking-car">'+esc(b.carName)+'</div>' +
-      '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
+      '<div class="hd-booking-meta">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div>' +
+      '<a class="host-skip-link" style="margin-top:4px;font-size:.76rem" href="tel:'+esc(b.contactNumber)+'">📞 Need to reach the guest? Call DriveDilSe</a></div>' +
       '<div style="text-align:right"><div class="hd-booking-earning">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
       '<div class="hd-payout-badge '+(b.payoutStatus==="paid"?"paid":"pending")+'">'+(b.payoutStatus==="paid"?"✓ Paid":"Pending payout")+'</div></div>' +
       '</div>';

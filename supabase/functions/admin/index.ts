@@ -606,11 +606,14 @@ Deno.serve(async (req) => {
         if (hostId) {
           const hoursNotice = (new Date(b.pickup_date as string).getTime() - Date.now()) / 3600000;
           const total = Number(b.total ?? 0);
-          let penaltyPct: number, reliabilityHit: number;
-          if (hoursNotice >= 72) { penaltyPct = 0.10; reliabilityHit = 5; }
-          else if (hoursNotice >= 24) { penaltyPct = 0.25; reliabilityHit = 10; }
-          else { penaltyPct = 0.50; reliabilityHit = 20; }
-          const penaltyAmount = Math.round(total * penaltyPct);
+          // A flat floor per slab guarantees a real penalty every time a
+          // host cancels, even on a ₹0/near-₹0 booking (e.g. a manually
+          // created zero-total booking) — cancelling should never be free.
+          let penaltyPct: number, reliabilityHit: number, penaltyFloor: number;
+          if (hoursNotice >= 72) { penaltyPct = 0.10; reliabilityHit = 5; penaltyFloor = 200; }
+          else if (hoursNotice >= 24) { penaltyPct = 0.25; reliabilityHit = 10; penaltyFloor = 400; }
+          else { penaltyPct = 0.50; reliabilityHit = 20; penaltyFloor = 800; }
+          const penaltyAmount = Math.max(penaltyFloor, Math.round(total * penaltyPct));
 
           await sb.from("bookings").update({ host_cancellation_penalty: penaltyAmount, host_cancelled_at: new Date().toISOString() }).eq("id", id);
 
@@ -619,7 +622,7 @@ Deno.serve(async (req) => {
           if (h) {
             const newScore = Math.max(0, Number(h.reliability_score ?? 100) - reliabilityHit);
             await sb.from("hosts").update({ reliability_score: newScore }).eq("id", hostId);
-            if (h.email && penaltyAmount > 0) {
+            if (h.email) {
               sendHostCancellationPenaltyEmail({
                 to: h.email as string, hostName: (h.name as string) ?? "", carName: b.car_name as string,
                 penaltyAmount, hoursNotice,

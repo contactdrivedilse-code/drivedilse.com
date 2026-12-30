@@ -2,7 +2,7 @@
 import { json, preflight } from "../_shared/cors.ts";
 import { signJwt, verifyJwt, getBearer } from "../_shared/jwt.ts";
 import { signStorageUrl } from "../_shared/storage.ts";
-import { sendEmail, escapeHtml, sendBookingConfirmationEmail, sendManualBookingAlert, sendHostCarApprovedEmail, sendHostPayoutEmail } from "../_shared/email.ts";
+import { sendEmail, escapeHtml, sendBookingConfirmationEmail, sendManualBookingAlert, sendHostCarApprovedEmail, sendHostPayoutEmail, sendHostCancellationPenaltyEmail } from "../_shared/email.ts";
 import { notifyHostOfNewBooking } from "../_shared/booking.ts";
 import { pauseExpiredHostCars } from "../_shared/host-marketplace.ts";
 import { putFile, deleteFile } from "../_shared/github.ts";
@@ -567,7 +567,8 @@ Deno.serve(async (req) => {
       if (b.status === "cancelled" || b.status === "no_show")
         return json({ error: "Booking is already closed" }, 400);
 
-      const isUnavail = cancellationType === "car_unavailability";
+      const isHostCancel = cancellationType === "host_cancelled";
+      const isUnavail = cancellationType === "car_unavailability" || isHostCancel;
       const reasonText = cancellationType + (note ? `: ${note}` : "");
 
       const updates: Record<string, unknown> = {
@@ -577,7 +578,8 @@ Deno.serve(async (req) => {
         refund_amount: 0, refund_pct: 0, refund_status: "not_applicable",
       };
 
-      // Car unavailability → full refund; no_show → no refund
+      // Car unavailability or host-caused cancellation → full refund to the
+      // guest either way (never their fault); no_show → no refund.
       if (isUnavail && b.razorpay_payment_id && (b.total as number) > 0) {
         const paise = Math.round((b.total as number) * 100);
         try {
@@ -591,6 +593,41 @@ Deno.serve(async (req) => {
       }
 
       await sb.from("bookings").update(updates).eq("id", id);
+
+      // Host-caused cancellation: penalise the host instead of the guest —
+      // the slab tightens the closer to pickup the cancellation lands,
+      // since a last-minute cancellation is far more disruptive to the
+      // guest than one with days of notice. Withheld from the host's
+      // future payouts; no automated ledger beyond this booking row, so
+      // admin nets it off manually when marking payouts.
+      if (isHostCancel) {
+        const { data: car } = await sb.from("cars").select("host_id").eq("id", b.car_id as string).maybeSingle();
+        const hostId = (car as Record<string, unknown> | null)?.host_id as string | null;
+        if (hostId) {
+          const hoursNotice = (new Date(b.pickup_date as string).getTime() - Date.now()) / 3600000;
+          const total = Number(b.total ?? 0);
+          let penaltyPct: number, reliabilityHit: number;
+          if (hoursNotice >= 72) { penaltyPct = 0.10; reliabilityHit = 5; }
+          else if (hoursNotice >= 24) { penaltyPct = 0.25; reliabilityHit = 10; }
+          else { penaltyPct = 0.50; reliabilityHit = 20; }
+          const penaltyAmount = Math.round(total * penaltyPct);
+
+          await sb.from("bookings").update({ host_cancellation_penalty: penaltyAmount, host_cancelled_at: new Date().toISOString() }).eq("id", id);
+
+          const { data: host } = await sb.from("hosts").select("email, name, reliability_score").eq("id", hostId).maybeSingle();
+          const h = host as Record<string, unknown> | null;
+          if (h) {
+            const newScore = Math.max(0, Number(h.reliability_score ?? 100) - reliabilityHit);
+            await sb.from("hosts").update({ reliability_score: newScore }).eq("id", hostId);
+            if (h.email && penaltyAmount > 0) {
+              sendHostCancellationPenaltyEmail({
+                to: h.email as string, hostName: (h.name as string) ?? "", carName: b.car_name as string,
+                penaltyAmount, hoursNotice,
+              }).catch(() => {});
+            }
+          }
+        }
+      }
 
       // Resolve customer email (may be in booking row or profiles)
       let customerEmail: string | null = (b.email as string) || null;
@@ -1971,7 +2008,7 @@ Deno.serve(async (req) => {
       const carIds = (myCars ?? []).map((c) => (c as Record<string, unknown>).id as string);
       if (!carIds.length) return json([]);
       const { data: bookings, error } = await sb.from("bookings")
-        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, host_payout_status, host_payout_at, created_at")
+        .select("id, booking_id, car_id, car_name, customer, phone, pickup_date, drop_date, days, total, status, host_payout_status, host_payout_at, host_cancellation_penalty, created_at")
         .in("car_id", carIds).order("pickup_date", { ascending: false });
       if (error) throw error;
       return json((bookings ?? []).map((b) => {
@@ -1984,6 +2021,7 @@ Deno.serve(async (req) => {
           total, status: row.status,
           hostEarning: Math.round(total * (100 - commissionPct) / 100),
           payoutStatus: row.host_payout_status ?? "pending", payoutAt: row.host_payout_at,
+          cancellationPenalty: Number(row.host_cancellation_penalty ?? 0),
           createdAt: row.created_at,
         };
       }));

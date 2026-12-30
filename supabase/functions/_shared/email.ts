@@ -207,6 +207,21 @@ export async function sendHostCarPausedEmail(opts: {
   await sendEmail(opts.to, `Action needed: ${opts.carName} removed from DriveDilSe — expired document`, html).catch(() => {});
 }
 
+// Sent when admin cancels a confirmed booking because the host backed out.
+// The guest always gets a full refund (handled separately) — this is the
+// host-facing notice of the penalty withheld from their payouts instead.
+export async function sendHostCancellationPenaltyEmail(opts: {
+  to: string; hostName: string; carName: string; penaltyAmount: number; hoursNotice: number;
+}): Promise<void> {
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+    <h2 style="color:#161616">DriveDilSe</h2>
+    <p>Hi ${escapeHtml(opts.hostName || "there")}, a confirmed booking on <strong>${escapeHtml(opts.carName)}</strong> was cancelled because the car wasn't available, with about ${Math.round(opts.hoursNotice)} hours' notice before pickup.</p>
+    <p>Per our Host &amp; Guest Marketplace terms, a cancellation penalty of <strong style="color:#c0392b">₹${Number(opts.penaltyAmount).toLocaleString("en-IN")}</strong> has been applied and will be deducted from your upcoming payouts. The guest has been given a full refund.</p>
+    <p style="color:#666;font-size:13px">Repeated cancellations affect your reliability score and may lead to your listing being reviewed. Please keep your car's availability accurate to avoid this going forward.</p>
+  </div>`;
+  await sendEmail(opts.to, `Cancellation penalty applied — ${opts.carName} | DriveDilSe`, html).catch(() => {});
+}
+
 // Escape user-supplied text before interpolating into email HTML —
 // ticket name/message/reply text all originate from public, unauthenticated input.
 export function escapeHtml(s: unknown): string {

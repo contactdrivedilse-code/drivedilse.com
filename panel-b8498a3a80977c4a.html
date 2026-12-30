@@ -1652,7 +1652,9 @@ function renderHostBookingsList(bookings){
     var paid = b.payoutStatus === "paid";
     return '<div style="background:var(--w);border:1px solid var(--b);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
       '<div><div style="font-weight:700;font-size:.82rem">'+esc(b.carName)+' · '+esc(b.bookingId)+'</div>' +
-      '<div style="font-size:.72rem;color:var(--ts)">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div></div>' +
+      '<div style="font-size:.72rem;color:var(--ts)">'+esc(b.customer||"Guest")+' · '+new Date(b.pickupDate).toLocaleDateString("en-IN")+' – '+new Date(b.dropDate).toLocaleDateString("en-IN")+' · '+esc(b.status)+'</div>' +
+      (b.cancellationPenalty ? '<div style="font-size:.72rem;color:#c0392b;font-weight:700">⚠ ₹'+Number(b.cancellationPenalty).toLocaleString("en-IN")+' cancellation penalty — net off next payout</div>' : '') +
+      '</div>' +
       '<div style="display:flex;align-items:center;gap:10px">' +
         '<div style="text-align:right"><div style="font-weight:800;color:#1a7a3c;font-size:.86rem">₹'+Number(b.hostEarning).toLocaleString("en-IN")+'</div>' +
         '<div style="font-size:.68rem;color:var(--ts)">of ₹'+Number(b.total).toLocaleString("en-IN")+' total</div></div>' +
@@ -5057,6 +5059,12 @@ function showCancelForm(id){
           '<span style="font-weight:700;font-size:13px">❌ No Show</span>'+
           '<div style="font-size:11px;color:#c0392b;margin-top:4px;margin-left:24px">No refund — customer did not arrive</div>'+
         '</label>' +
+        '<label id="lbl-hostcancel" style="'+cardBase+';background:var(--s)">' +
+          '<input type="radio" name="cancelType" value="host_cancelled" id="rb-hostcancel" style="margin-right:8px">'+
+          '<span style="font-weight:700;font-size:13px">🏠 Host Cancelled</span>'+
+          (hasPaid ? '<div style="font-size:11px;color:#15803d;margin-top:4px;margin-left:24px">Full refund ₹'+totalFmt+' to guest</div>' : '')+
+          '<div style="font-size:11px;color:#c0392b;margin-top:4px;margin-left:24px">Penalty applied to host, slab by notice given</div>'+
+        '</label>' +
       '</div>' +
       '<div style="margin-bottom:14px">' +
         '<label style="font-size:12px;font-weight:600;color:var(--t2);display:block;margin-bottom:4px">Additional note <span style="font-weight:400;color:var(--t2)">(optional)</span></label>' +
@@ -5069,12 +5077,13 @@ function showCancelForm(id){
     '</div>';
   document.getElementById("bkdm-actions").innerHTML = formHtml;
   // Highlight selected card
-  ["rb-unavail","rb-noshow"].forEach(function(rbId){
+  ["rb-unavail","rb-noshow","rb-hostcancel"].forEach(function(rbId){
     var rb = document.getElementById(rbId);
     if(!rb) return;
     rb.addEventListener("change", function(){
-      document.getElementById("lbl-unavail").style.borderColor = document.getElementById("rb-unavail").checked ? "#c9a010" : "transparent";
-      document.getElementById("lbl-noshow").style.borderColor  = document.getElementById("rb-noshow").checked  ? "#c0392b" : "transparent";
+      document.getElementById("lbl-unavail").style.borderColor    = document.getElementById("rb-unavail").checked    ? "#c9a010" : "transparent";
+      document.getElementById("lbl-noshow").style.borderColor     = document.getElementById("rb-noshow").checked     ? "#c0392b" : "transparent";
+      document.getElementById("lbl-hostcancel").style.borderColor = document.getElementById("rb-hostcancel").checked ? "#c0392b" : "transparent";
     });
   });
 }
@@ -5084,7 +5093,7 @@ async function submitCancelBooking(id){
   if(!rb){ toast("Please select a cancellation reason.", "error"); return; }
   var cancellationType = rb.value;
   var note = (document.getElementById("cancel-note").value||"").trim();
-  var label = cancellationType==="car_unavailability" ? "Car Unavailability" : "No Show";
+  var label = cancellationType==="car_unavailability" ? "Car Unavailability" : cancellationType==="host_cancelled" ? "Host Cancelled" : "No Show";
   if(!confirm("Confirm cancellation — Reason: "+label+"?\n\nAn email notification will be sent to the customer.")) return;
   try {
     var res = await adminFetch("/admin/bookings/"+id+"/cancel", {
@@ -5098,6 +5107,8 @@ async function submitCancelBooking(id){
     closeBkDetailsModal();
     var msg = cancellationType==="car_unavailability"
       ? "Booking cancelled — full refund initiated. Customer notified via email with alternative cars."
+      : cancellationType==="host_cancelled"
+      ? "Booking cancelled — full refund to guest. Penalty applied to host and host notified by email."
       : "Booking marked as No Show. Customer notified via email.";
     toast(msg, "success");
     updateBadges();

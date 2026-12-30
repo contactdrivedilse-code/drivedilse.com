@@ -4270,10 +4270,10 @@ function showPage(id){
 
 // On refresh: restore the page that was open from the URL hash
 (function(){
-  // /host is a plain marketing-friendly deep link (rewritten to this file by
-  // vercel.json) straight into the Host & Earn wizard — go through showHost()
+  // /host is a plain marketing-friendly deep link (host.html redirects here
+  // with #host) straight into the Host & Earn wizard — go through showHost()
   // rather than showPage() so hostData/the form actually get initialized.
-  if(location.pathname.replace(/\/$/,'') === '/host'){
+  if(location.hash.replace('#','') === 'host'){
     setTimeout(function(){ if(typeof showHost === 'function') showHost(); }, 0);
   }
   var initHash = location.hash.replace('#','');

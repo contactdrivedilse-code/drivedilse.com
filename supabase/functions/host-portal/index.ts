@@ -38,7 +38,7 @@ async function getHost(req: Request): Promise<string | null> {
 function mapHost(h: Record<string, unknown>) {
   return {
     id: h.id, name: h.name, phone: h.phone, email: h.email, city: h.city,
-    program: h.program, status: h.status,
+    program: h.program, commissionPct: h.commission_pct, status: h.status,
     bankAccountHolder: h.bank_account_holder ?? "",
     bankAccountNumber: h.bank_account_number ?? "",
     bankIfsc: h.bank_ifsc ?? "",

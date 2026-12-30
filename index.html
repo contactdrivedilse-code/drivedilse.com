@@ -8847,7 +8847,7 @@ function renderHostProfilePolicy(host){
   var box = document.getElementById("hd-profile-policy");
   var programLabel = host.program === "assured" ? "Assured" : "Direct";
   box.innerHTML =
-    '<div style="margin-bottom:6px">You\'re on the <strong>'+esc(programLabel)+'</strong> program — your payout for each completed booking is credited to your bank account, shown in your Bookings &amp; Earnings tab.</div>' +
+    '<div style="margin-bottom:6px">You\'re on the <strong>'+esc(programLabel)+'</strong> program — DriveDilSe takes a <strong>'+esc(String(host.commissionPct))+'%</strong> commission on each completed booking; your estimated earning after commission is shown for each booking in your Bookings &amp; Earnings tab.</div>' +
     '<div>By listing with us you agree to keep your car\'s documents (RC, insurance, PUC) valid and up to date, and to honour confirmed bookings. Contact support if any of your documents are about to expire.</div>';
 }
 

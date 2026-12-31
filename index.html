@@ -2720,7 +2720,7 @@ window.addEventListener('scroll',function(){
       </div>
       <div class="host-program-grid">
         <div class="card host-program-card">
-          <img class="host-program-photo" src="/assets/host-assured.jpg" alt="DriveDilSe team member handing over car keys to a guest" loading="lazy">
+          <img class="host-program-photo" id="host-program-photo-assured" src="/assets/host-assured.jpg" alt="DriveDilSe team member handing over keys to a guest" loading="lazy">
           <div class="host-program-badge">Hands-off</div>
           <div class="host-program-title">Assured Program</div>
           <div class="host-program-split">You keep <b>60%</b> of every booking</div>
@@ -2732,7 +2732,7 @@ window.addEventListener('scroll',function(){
           <button class="btn btn-y btn-md" style="width:100%" onclick="hostChooseProgram('assured')">Choose Assured</button>
         </div>
         <div class="card host-program-card">
-          <img class="host-program-photo" src="/assets/host-direct.jpg" alt="Car owner handing over keys directly to a guest at home" loading="lazy">
+          <img class="host-program-photo" id="host-program-photo-direct" src="/assets/host-direct.jpg" alt="Owner handing over keys directly to a guest at home" loading="lazy">
           <div class="host-program-badge">You're in control</div>
           <div class="host-program-title">Direct Program</div>
           <div class="host-program-split">You keep <b>80%</b> of every booking</div>
@@ -8452,7 +8452,9 @@ function hostComposeCarName(prefix){
   return "";
 }
 
+var _hostHeroVehicleType = "car";
 function hostStartEarning(vehicleType){
+  _hostHeroVehicleType = vehicleType;
   var sel = document.getElementById("host-car-vehicle-type");
   if(sel){ sel.value = vehicleType; hostOnVehicleTypeChange("host-car"); }
   hostShowProgramChoice();
@@ -8464,6 +8466,9 @@ function hostShowProgramChoice(){
   document.getElementById("host-step-6").style.display = "none";
   document.getElementById("host-login-screen").style.display = "none";
   document.getElementById("host-step-program").style.display = "flex";
+  var isBike = _hostHeroVehicleType === "bike";
+  document.getElementById("host-program-photo-assured").src = isBike ? "/assets/host-assured-bike.png" : "/assets/host-assured.jpg";
+  document.getElementById("host-program-photo-direct").src  = isBike ? "/assets/host-direct-bike.png"  : "/assets/host-direct.jpg";
   hostHideErr();
   window.scrollTo(0,0);
 }
@@ -8484,6 +8489,7 @@ function showHost(){
    "host-rc-file","host-insurance-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.value = "";
   });
+  _hostHeroVehicleType = "car";
   document.getElementById("host-car-vehicle-type").value = "car";
   hostOnVehicleTypeChange("host-car");
   document.getElementById("host-car-category").value = "";

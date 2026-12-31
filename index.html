@@ -2699,8 +2699,11 @@ window.addEventListener('scroll',function(){
             </div>
           </div>
 
-          <div class="host-cta-row" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .42s both">
-            <button class="btn btn-y btn-lg host-start-btn" onclick="hostShowProgramChoice()">Start Earning</button>
+          <div class="host-cta-row" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .42s both;flex-wrap:wrap;gap:10px">
+            <button class="btn btn-y btn-lg host-start-btn" onclick="hostStartEarning('car')">🚗 List a Car</button>
+            <button class="btn btn-g btn-lg host-start-btn" onclick="hostStartEarning('bike')">🛵 List a Bike/Scooter</button>
+          </div>
+          <div class="host-cta-row" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .46s both">
             <a class="host-know-more" href="/policy#host" target="_blank">Read the Host &amp; Guest Marketplace terms →</a>
           </div>
           <div class="host-whatsapp-fallback" style="animation:heroFadeUp .6s cubic-bezier(.2,.8,.2,1) .5s both">Prefer to talk first? <a href="https://wa.me/917709209765?text=Hi%2C+I%27m+interested+in+listing+my+self-drive+car+as+a+Host+on+DriveDilSe" target="_blank">WhatsApp us instead</a></div>
@@ -8447,6 +8450,12 @@ function hostComposeCarName(prefix){
   if(model === "Other") return other ? (make + " " + other).trim() : "";
   if(make && model) return (make + " " + model).trim();
   return "";
+}
+
+function hostStartEarning(vehicleType){
+  var sel = document.getElementById("host-car-vehicle-type");
+  if(sel){ sel.value = vehicleType; hostOnVehicleTypeChange("host-car"); }
+  hostShowProgramChoice();
 }
 
 function hostShowProgramChoice(){

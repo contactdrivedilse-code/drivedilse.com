@@ -5108,13 +5108,26 @@ function pauseFleetAutoSlideThenResume(){
 function renderFleet(pickup, drop, searched, gridId, carsList){
   var g = document.getElementById(gridId || "fleet-grid");
   g.innerHTML = "";
-  (carsList || FLEET).forEach(function(car){
+  var list = carsList || FLEET;
+  if(searched){
+    // Available cars first, booked ones at the bottom — on-hold counts as
+    // not-yet-available too, so it sorts down with the booked cars rather
+    // than mixing in with cars a guest can actually book right now.
+    list = list.map(function(car, i){
+      var avail = car.availableNow === false ? false : (car.availableNow === true ? true : isAvail(car, pickup, drop));
+      return { car: car, avail: avail, i: i };
+    }).sort(function(a, b){
+      if(a.avail === b.avail) return a.i - b.i;
+      return a.avail ? -1 : 1;
+    }).map(function(x){ return x.car; });
+  }
+  list.forEach(function(car){
     // Only trust server-set availableNow — isAvail() uses stale page-load data (pauses may have changed).
     var avail = searched ? (car.availableNow === false ? false : (car.availableNow === true ? true : isAvail(car, pickup, drop))) : true;
     var div = document.createElement("div");
     div.className = "car-card" + (searched && !avail ? " unavailable" : "");
     var isOnHold = searched && !avail && car.onHold;
-    var badge = searched ? (avail ? '<div class="avail-tag">Available ✓</div>' : (isOnHold ? '<div class="hold-tag">🔒 On Hold</div>' : '<div class="unavail-tag">⛔ Unavailable</div>')) : "";
+    var badge = searched ? (avail ? '<div class="avail-tag">Available ✓</div>' : (isOnHold ? '<div class="hold-tag">🔒 On Hold</div>' : '<div class="unavail-tag">📅 Booked</div>')) : "";
     var btnTxt = searched ? "Book This Car →" : "View & Book →";
     var hasPhoto = !!car.imageUrl;
     var bookBtn = (!searched || avail)
@@ -5125,7 +5138,7 @@ function renderFleet(pickup, drop, searched, gridId, carsList){
             '<div style="text-align:center;margin-top:8px"><a style="font-size:.78rem;color:var(--yd);font-weight:700;cursor:pointer;text-decoration:underline" onclick="openCar(\'' + car.id + '\')">Check available dates →</a></div>' +
           '</div>'
         : '<div style="margin-top:auto">' +
-            '<div class="unavail-btn">⛔ Unavailable for selected dates</div>' +
+            '<div class="unavail-btn">📅 Booked for selected dates</div>' +
             '<div style="text-align:center;margin-top:8px"><a style="font-size:.78rem;color:var(--yd);font-weight:700;cursor:pointer;text-decoration:underline" onclick="openCar(\'' + car.id + '\')">Check available dates →</a></div>' +
           '</div>';
     div.innerHTML =

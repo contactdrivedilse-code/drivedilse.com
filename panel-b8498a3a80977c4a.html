@@ -454,6 +454,13 @@ body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--t);min-heig
         <input class="inp" type="text" id="cm-name" placeholder="e.g. Maruti Suzuki Swift">
       </div>
       <div>
+        <label class="lbl">Vehicle Type</label>
+        <select class="inp" id="cm-vehicle-type" onchange="onCmVehicleTypeChange()">
+          <option value="car">Car</option>
+          <option value="bike">Bike / Scooter</option>
+        </select>
+      </div>
+      <div>
         <label class="lbl">Category</label>
         <select class="inp" id="cm-cat">
           <option value="Compact Hatchback">Compact Hatchback</option>
@@ -461,6 +468,8 @@ body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--t);min-heig
           <option value="Sedan">Sedan</option>
           <option value="Compact SUV">Compact SUV</option>
           <option value="MPV">MPV</option>
+          <option value="Scooter">Scooter</option>
+          <option value="Motorcycle">Motorcycle</option>
         </select>
       </div>
       <div>
@@ -3223,8 +3232,8 @@ async function renderFleet(isLocal, c){
     allCars = cars;
   }
 
-  var emojiMap={"Compact Hatchback":"🚗","Premium Hatchback":"🚗",Sedan:"🚙","Compact SUV":"🛻",MPV:"🚐"};
-  var colorMap={"Compact Hatchback":"#f5c518","Premium Hatchback":"#f5c518",Sedan:"#e8b800","Compact SUV":"#ffd700",MPV:"#f5c518"};
+  var emojiMap={"Compact Hatchback":"🚗","Premium Hatchback":"🚗",Sedan:"🚙","Compact SUV":"🛻",MPV:"🚐",Scooter:"🛵",Motorcycle:"🏍️"};
+  var colorMap={"Compact Hatchback":"#f5c518","Premium Hatchback":"#f5c518",Sedan:"#e8b800","Compact SUV":"#ffd700",MPV:"#f5c518",Scooter:"#7fd1c8",Motorcycle:"#5b8def"};
 
   var isFleetRole = currentRole === "fleet";
   var cards = cars.map(function(car){
@@ -3579,14 +3588,32 @@ var _carSectionPhotosToUpload = { exterior: [], interior: [] };
 var _carFeaturesSelected = [];
 
 var FEATURES_COMMON = ["🛞 Spare Tyre","📷 Reverse Camera","🛡️ Dual Front Airbags","🪟 Power Windows","🎚️ Power Steering","❄️ Air Conditioning","🎵 Music System","📱 Bluetooth","🔌 USB Charging","🔒 Central Locking"];
+var FEATURES_TWO_WHEELER = ["🛞 Spare Wheel","🔋 Electric Start","📱 Bluetooth Connectivity","🔌 USB Charging","🧰 Under-seat Storage","🪞 LED Headlamp"];
 var FEATURES_BY_CAT = {
   "Compact Hatchback": FEATURES_COMMON,
   "Premium Hatchback": FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🚦 Cruise Control"]),
   Sedan:               FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🚦 Cruise Control"]),
   "Compact SUV":       FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","⛰️ Hill Hold Assist","🌄 Sunroof"]),
-  MPV:                 FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🪑 Captain Seats","💨 Rear AC Vents"])
+  MPV:                 FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🪑 Captain Seats","💨 Rear AC Vents"]),
+  Scooter:             FEATURES_TWO_WHEELER,
+  Motorcycle:          FEATURES_TWO_WHEELER
 };
-var MASTER_FEATURES = FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🚦 Cruise Control","⛰️ Hill Hold Assist","🌄 Sunroof","🪑 Captain Seats","💨 Rear AC Vents"]);
+var MASTER_FEATURES = FEATURES_COMMON.concat(["📺 Touchscreen Infotainment","🚦 Cruise Control","⛰️ Hill Hold Assist","🌄 Sunroof","🪑 Captain Seats","💨 Rear AC Vents"]).concat(FEATURES_TWO_WHEELER.filter(function(f){ return f.indexOf("USB Charging")===-1 && f.indexOf("Bluetooth")===-1; }));
+
+function onCmVehicleTypeChange(){
+  var isBike = document.getElementById("cm-vehicle-type").value === "bike";
+  var catSel = document.getElementById("cm-cat");
+  var seatsEl = document.getElementById("cm-seats");
+  if(isBike){
+    catSel.value = "Scooter";
+    if(seatsEl) seatsEl.value = "2";
+  } else if(catSel.value === "Scooter" || catSel.value === "Motorcycle"){
+    catSel.value = "Compact Hatchback";
+    if(seatsEl) seatsEl.value = "5";
+  }
+  _carFeaturesSelected = (FEATURES_BY_CAT[catSel.value] || FEATURES_COMMON).slice();
+  renderFeatureChips();
+}
 
 function renderFeatureChips(){
   document.getElementById("cm-features").innerHTML = MASTER_FEATURES.map(function(f){
@@ -3605,6 +3632,7 @@ function openAddCarModal(){
   document.getElementById("car-modal-title").textContent = "Add Car";
   document.getElementById("cm-id").value       = "";
   document.getElementById("cm-name").value     = "";
+  document.getElementById("cm-vehicle-type").value = "car";
   document.getElementById("cm-cat").value      = "Compact Hatchback";
   document.getElementById("cm-tm").value       = "Manual";
   document.getElementById("cm-fuel").value     = "Petrol";
@@ -3690,6 +3718,7 @@ function openEditCarModal(car){
   document.getElementById("car-modal-title").textContent = "Edit Car — " + car.name;
   document.getElementById("cm-id").value       = car._id || car.id || "";
   document.getElementById("cm-name").value     = car.name || "";
+  document.getElementById("cm-vehicle-type").value = car.vehicleType === "bike" ? "bike" : "car";
   document.getElementById("cm-cat").value      = car.category || "Compact Hatchback";
   document.getElementById("cm-tm").value       = car.transmission || "Manual";
   document.getElementById("cm-fuel").value     = car.fuel || "Petrol";
@@ -5564,6 +5593,7 @@ async function submitCarForm(){
   var id    = document.getElementById("cm-id").value.trim();
   var name  = document.getElementById("cm-name").value.trim();
   var cat   = document.getElementById("cm-cat").value;
+  var vehicleType = document.getElementById("cm-vehicle-type").value;
   var tm    = document.getElementById("cm-tm").value;
   var fuel  = document.getElementById("cm-fuel").value;
   var seats = parseInt(document.getElementById("cm-seats").value) || 5;
@@ -5578,7 +5608,7 @@ async function submitCarForm(){
     if(id){
       carData = await adminFetch("/admin/fleet/"+id, {
         method:"PUT", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ name, category:cat, transmission:tm, fuel, seats, pricePerDay:price, features:_carFeaturesSelected,
+        body: JSON.stringify({ name, category:cat, vehicleType, transmission:tm, fuel, seats, pricePerDay:price, features:_carFeaturesSelected,
           carNumber: document.getElementById("cm-car-number").value.trim().toUpperCase() || null,
           rcExpiry:        document.getElementById("cm-rc-expiry").value || null,
           insuranceExpiry: document.getElementById("cm-insurance-expiry").value || null,
@@ -5589,7 +5619,7 @@ async function submitCarForm(){
     } else {
       carData = await adminFetch("/admin/fleet", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ name, category:cat, transmission:tm, fuel, seats, pricePerDay:price, features:_carFeaturesSelected,
+        body: JSON.stringify({ name, category:cat, vehicleType, transmission:tm, fuel, seats, pricePerDay:price, features:_carFeaturesSelected,
           carNumber: document.getElementById("cm-car-number").value.trim().toUpperCase() || null,
           rcExpiry:        document.getElementById("cm-rc-expiry").value || null,
           insuranceExpiry: document.getElementById("cm-insurance-expiry").value || null,

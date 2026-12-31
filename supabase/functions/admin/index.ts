@@ -58,7 +58,7 @@ async function signBookingPhotos(b: Record<string, unknown>): Promise<Record<str
 function mapCar(c: Record<string, unknown>, pauses: Record<string, unknown>[] = []) {
   return {
     _id: c.id, id: c.id,
-    name: c.name, category: c.category,
+    name: c.name, category: c.category, vehicleType: c.vehicle_type ?? "car",
     transmission: c.transmission, fuel: c.fuel, seats: c.seats,
     pricePerDay: c.price_per_day, deposit: c.deposit,
     features: c.features ?? [],
@@ -1100,14 +1100,40 @@ Deno.serve(async (req) => {
       return json((cars ?? []).map((c: Record<string, unknown>) => mapCar(c, pauseMap[c.id as string] ?? [])));
     }
 
+    // GET /holds — every currently-active (unexpired) temporary hold, with
+    // the car's name joined in. Read-only diagnostic for support: lets staff
+    // see at a glance which cars are mid-checkout for someone else right now
+    // versus genuinely stuck (a hold that should have expired but didn't).
+    if (req.method === "GET" && path === "/holds") {
+      const nowISO = new Date().toISOString();
+      const { data: holds, error } = await sb.from("car_holds").select("*")
+        .gt("expires_at", nowISO).order("expires_at", { ascending: true });
+      if (error) throw error;
+      const carIds = [...new Set((holds ?? []).map((h: Record<string, unknown>) => h.car_id as string))];
+      const { data: cars } = carIds.length
+        ? await sb.from("cars").select("id, name, car_number").in("id", carIds)
+        : { data: [] };
+      const carMap = new Map((cars ?? []).map((c: Record<string, unknown>) => [c.id as string, c]));
+      return json((holds ?? []).map((h: Record<string, unknown>) => {
+        const car = carMap.get(h.car_id as string) as Record<string, unknown> | undefined;
+        return {
+          carId: h.car_id, carName: car?.name ?? "(unknown car)", carNumber: car?.car_number ?? null,
+          pickupDate: h.pickup_date, dropDate: h.drop_date,
+          sessionId: h.session_id, expiresAt: h.expires_at,
+          minutesLeft: Math.round((new Date(h.expires_at as string).getTime() - Date.now()) / 60000),
+        };
+      }));
+    }
+
     // POST /fleet — create new car
     if (req.method === "POST" && path === "/fleet") {
       const body = await req.json();
-      const { name, category, transmission, fuel, seats, pricePerDay, features,
+      const { name, category, vehicleType, transmission, fuel, seats, pricePerDay, features,
               carNumber, rcExpiry, insuranceExpiry, pucExpiry, fitnessExpiry } = body;
       if (!name || !pricePerDay) return json({ error: "name and pricePerDay required" }, 400);
       const { data, error } = await sb.from("cars").insert({
         id: crypto.randomUUID(), name, category: category || "Hatchback",
+        vehicle_type: vehicleType === "bike" ? "bike" : "car",
         transmission: transmission || "Manual", fuel: fuel || "Petrol",
         seats: seats || 5, price_per_day: pricePerDay, features: features ?? [],
         deposit: 0, active: true, image_url: "", images: [],
@@ -1255,6 +1281,7 @@ Deno.serve(async (req) => {
       const updates: Record<string, unknown> = {};
       if (body.name            !== undefined) updates.name            = body.name;
       if (body.category        !== undefined) updates.category        = body.category;
+      if (body.vehicleType     !== undefined) updates.vehicle_type     = body.vehicleType === "bike" ? "bike" : "car";
       if (body.transmission    !== undefined) updates.transmission    = body.transmission;
       if (body.fuel            !== undefined) updates.fuel            = body.fuel;
       if (body.seats           !== undefined) updates.seats           = body.seats;

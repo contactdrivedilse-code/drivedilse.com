@@ -1751,6 +1751,25 @@ function csTick(){
     </div>
   </section>
 
+  <!-- BIKES & SCOOTERS -->
+  <section id="bike-fleet-sec" class="section" style="padding:80px 48px;display:none">
+    <div style="max-width:1100px;margin:0 auto">
+      <div class="tag">Bikes & Scooters</div>
+      <h2 class="sec-title fade-up" style="font-size:2rem">Two-Wheelers in Pune</h2>
+      <p style="color:var(--ts);font-size:.9rem;margin-bottom:24px">Quick, easy self-drive scooters and motorcycles for your everyday ride.</p>
+      <div class="fleet-filter">
+        <button class="fcat on" onclick="filterFleet('all',this,'bike-fleet-grid')">All</button>
+        <button class="fcat" onclick="filterFleet('Scooter',this,'bike-fleet-grid')">Scooter</button>
+        <button class="fcat" onclick="filterFleet('Motorcycle',this,'bike-fleet-grid')">Motorcycle</button>
+      </div>
+      <div class="fleet-carousel-wrap">
+        <div class="carousel-arrow left" onclick="carouselScroll(-1,'bike-fleet-grid')">&#8249;</div>
+        <div class="fleet-carousel" id="bike-fleet-grid"></div>
+        <div class="carousel-arrow right" onclick="carouselScroll(1,'bike-fleet-grid')">&#8250;</div>
+      </div>
+    </div>
+  </section>
+
   <!-- WHY DRIVEDILSE -->
   <section class="features-sec">
     <div style="max-width:1060px;margin:0 auto;position:relative">
@@ -4139,10 +4158,11 @@ var myBookingIds = [];
 var vmOtpVerified = false, aadhaarSet = false, dlVerified = false, vmDummyOtp = "";
 
 function mapApiCar(c){
-  var emojiMap = {Hatchback:"🚗",Sedan:"🚙",SUV:"🛻",MPV:"🚐"};
-  var colorMap  = {Hatchback:"#f5c518",Sedan:"#e8b800",SUV:"#ffd700",MPV:"#f5c518"};
+  var emojiMap = {Hatchback:"🚗",Sedan:"🚙",SUV:"🛻",MPV:"🚐",Scooter:"🛵",Motorcycle:"🏍️"};
+  var colorMap  = {Hatchback:"#f5c518",Sedan:"#e8b800",SUV:"#ffd700",MPV:"#f5c518",Scooter:"#7fd1c8",Motorcycle:"#5b8def"};
   return {
     id: c._id, name: c.name, cat: c.category,
+    vehicleType: c.vehicleType || "car",
     tm: c.transmission==="Automatic"?"Automatic":"Manual",
     fuel: c.fuel, seats: c.seats,
     rate: c.pricePerDay, deposit: c.deposit||0,
@@ -4173,8 +4193,13 @@ async function loadFleet(){
   try {
     var cars = await apiFetch("/fleet");
     FLEET = cars.map(mapApiCar);
-    renderFleet("","",false);
-    startFleetAutoSlide();
+    var bikes = FLEET.filter(function(c){ return c.vehicleType === "bike"; });
+    renderFleet("","",false, "fleet-grid", FLEET.filter(function(c){ return c.vehicleType !== "bike"; }));
+    renderFleet("","",false, "bike-fleet-grid", bikes);
+    var bikeSec = document.getElementById("bike-fleet-sec");
+    if(bikeSec) bikeSec.style.display = bikes.length ? "" : "none";
+    startFleetAutoSlide("fleet-grid");
+    startFleetAutoSlide("bike-fleet-grid");
   } catch(e){
     console.warn("Fleet API unavailable, using fallback", e.message);
     FLEET = [
@@ -5069,42 +5094,47 @@ async function loadRealCarReviews(car){
     console.warn("Could not load real reviews for car", carId, e.message);
   }
 }
-function carouselScroll(dir){
-  var g=document.getElementById("fleet-grid");
+function carouselScroll(dir, gridId){
+  var g=document.getElementById(gridId || "fleet-grid");
   if(!g) return;
   var card=g.querySelector('.car-card');
   var step=card ? card.offsetWidth+18 : 308;
   g.scrollBy({left:dir*step,behavior:"smooth"});
 }
 
-var _fleetAutoSlideTimer = null;
-var _fleetAutoSlideResumeTimer = null;
-function startFleetAutoSlide(){
-  stopFleetAutoSlide();
-  var g = document.getElementById("fleet-grid");
+var _fleetAutoSlideTimers = {};
+var _fleetAutoSlideResumeTimers = {};
+function startFleetAutoSlide(gridId){
+  gridId = gridId || "fleet-grid";
+  stopFleetAutoSlide(gridId);
+  var g = document.getElementById(gridId);
   if(!g) return;
-  _fleetAutoSlideTimer = setInterval(function(){
+  _fleetAutoSlideTimers[gridId] = setInterval(function(){
     var atEnd = g.scrollLeft + g.clientWidth >= g.scrollWidth - 10;
     if(atEnd) g.scrollTo({left:0, behavior:"smooth"});
-    else carouselScroll(1);
+    else carouselScroll(1, gridId);
   }, 3200);
 }
-function stopFleetAutoSlide(){
-  if(_fleetAutoSlideTimer){ clearInterval(_fleetAutoSlideTimer); _fleetAutoSlideTimer = null; }
+function stopFleetAutoSlide(gridId){
+  gridId = gridId || "fleet-grid";
+  if(_fleetAutoSlideTimers[gridId]){ clearInterval(_fleetAutoSlideTimers[gridId]); _fleetAutoSlideTimers[gridId] = null; }
 }
-function pauseFleetAutoSlideThenResume(){
-  stopFleetAutoSlide();
-  if(_fleetAutoSlideResumeTimer) clearTimeout(_fleetAutoSlideResumeTimer);
-  _fleetAutoSlideResumeTimer = setTimeout(startFleetAutoSlide, 5000);
+function pauseFleetAutoSlideThenResume(gridId){
+  gridId = gridId || "fleet-grid";
+  stopFleetAutoSlide(gridId);
+  if(_fleetAutoSlideResumeTimers[gridId]) clearTimeout(_fleetAutoSlideResumeTimers[gridId]);
+  _fleetAutoSlideResumeTimers[gridId] = setTimeout(function(){ startFleetAutoSlide(gridId); }, 5000);
 }
-(function(){
-  var g = document.getElementById("fleet-grid");
+function attachCarouselAutoSlideListeners(gridId){
+  var g = document.getElementById(gridId);
   if(!g) return;
-  g.addEventListener("mouseenter", stopFleetAutoSlide);
-  g.addEventListener("mouseleave", startFleetAutoSlide);
-  g.addEventListener("touchstart", pauseFleetAutoSlideThenResume, {passive:true});
-  g.addEventListener("wheel", pauseFleetAutoSlideThenResume, {passive:true});
-})();
+  g.addEventListener("mouseenter", function(){ stopFleetAutoSlide(gridId); });
+  g.addEventListener("mouseleave", function(){ startFleetAutoSlide(gridId); });
+  g.addEventListener("touchstart", function(){ pauseFleetAutoSlideThenResume(gridId); }, {passive:true});
+  g.addEventListener("wheel", function(){ pauseFleetAutoSlideThenResume(gridId); }, {passive:true});
+}
+attachCarouselAutoSlideListeners("fleet-grid");
+attachCarouselAutoSlideListeners("bike-fleet-grid");
 function renderFleet(pickup, drop, searched, gridId, carsList){
   var g = document.getElementById(gridId || "fleet-grid");
   g.innerHTML = "";

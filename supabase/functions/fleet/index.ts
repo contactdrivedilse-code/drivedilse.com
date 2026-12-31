@@ -9,6 +9,7 @@ const sb = createClient(
 function mapCar(c: Record<string, unknown>) {
   return {
     _id: c.id, id: c.id, name: c.name, category: c.category,
+    vehicleType: c.vehicle_type ?? "car",
     fuel: c.fuel, seats: c.seats, transmission: c.transmission,
     pricePerDay: c.price_per_day, deposit: c.deposit,
     features: c.features ?? [], image: c.image_url ?? "", images: c.images ?? [],

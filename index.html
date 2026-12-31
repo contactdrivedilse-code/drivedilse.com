@@ -2778,7 +2778,11 @@ window.addEventListener('scroll',function(){
 
       <!-- Step 2: Car Basics -->
       <div id="host-panel-2" class="card host-panel" style="display:none">
-        <div class="host-panel-title">Tell Us About Your Car</div>
+        <div class="host-panel-title">Tell Us About Your Vehicle</div>
+        <select class="inp" id="host-car-vehicle-type" style="margin-bottom:10px" onchange="hostOnVehicleTypeChange('host-car')">
+          <option value="car">Car</option>
+          <option value="bike">Bike / Scooter</option>
+        </select>
         <select class="inp" id="host-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange('host-car')">
           <option value="">Car company</option>
         </select>
@@ -2986,6 +2990,10 @@ window.addEventListener('scroll',function(){
       <div id="hd-cars-list"></div>
 
       <div id="hd-add-car-form" style="display:none;margin-top:12px;border-top:1px solid var(--b);padding-top:12px">
+        <select class="inp" id="hd-add-car-vehicle-type" style="margin-bottom:10px" onchange="hostOnVehicleTypeChange('hd-add-car')">
+          <option value="car">Car</option>
+          <option value="bike">Bike / Scooter</option>
+        </select>
         <select class="inp" id="hd-add-car-make" style="margin-bottom:10px" onchange="hostOnMakeChange('hd-add-car')">
           <option value="">Car company</option>
         </select>
@@ -8333,16 +8341,57 @@ var CAR_MAKERS = {
   "Ford": ["Figo","Aspire","EcoSport","Endeavour"]
 };
 
-function hostPopulateMakesFor(prefix){
+var BIKE_MAKERS = {
+  "Honda": ["Activa 6G","Activa 125","Dio","SP125","Shine","Unicorn","Hornet 2.0","CB350"],
+  "Hero": ["Splendor Plus","HF Deluxe","Passion Pro","Glamour","Xtreme 160R","Destini 125","Pleasure+"],
+  "Bajaj": ["Platina","CT100","Pulsar 125","Pulsar 150","Pulsar NS200","Avenger Street 160","Chetak Electric"],
+  "TVS": ["Jupiter","Ntorq 125","Raider 125","Apache RTR 160","Apache RTR 200 4V","Sport","iQube Electric"],
+  "Yamaha": ["Fascino 125","RayZR","FZ-S","FZ-X","MT-15","R15 V4"],
+  "Suzuki": ["Access 125","Burgman Street","Gixxer","Gixxer SF"],
+  "Royal Enfield": ["Classic 350","Bullet 350","Hunter 350","Meteor 350"],
+  "KTM": ["Duke 200","Duke 390","RC 200"],
+  "Ather": ["450X","450S"],
+  "Ola Electric": ["S1 Pro","S1 Air"]
+};
+
+function hostPopulateMakesFor(prefix, makers){
   var sel = document.getElementById(prefix+"-make");
   if(!sel) return;
-  Object.keys(CAR_MAKERS).sort().forEach(function(make){
+  var placeholder = sel.querySelector('option[value=""]');
+  Array.from(sel.querySelectorAll("option")).forEach(function(opt){
+    if(opt !== placeholder) opt.remove();
+  });
+  Object.keys(makers || CAR_MAKERS).sort().forEach(function(make){
     var opt = document.createElement("option");
     opt.value = make; opt.textContent = make;
-    sel.insertBefore(opt, sel.lastElementChild);
+    sel.appendChild(opt);
   });
 }
-(function(){ hostPopulateMakesFor("host-car"); })();
+(function(){ hostPopulateMakesFor("host-car", CAR_MAKERS); })();
+
+var HOST_CAR_CATEGORY_OPTIONS =
+  '<option value="">Category</option>' +
+  '<option value="compact">Compact / Hatchback</option>' +
+  '<option value="premium">Premium Sedan</option>' +
+  '<option value="MPV">MPV</option>' +
+  '<option value="SUV">SUV</option>';
+var HOST_BIKE_CATEGORY_OPTIONS =
+  '<option value="">Category</option>' +
+  '<option value="Scooter">Scooter</option>' +
+  '<option value="Motorcycle">Motorcycle</option>';
+
+function hostOnVehicleTypeChange(prefix){
+  prefix = prefix || "host-car";
+  var vehicleType = document.getElementById(prefix+"-vehicle-type").value;
+  var isBike = vehicleType === "bike";
+  var makeSel = document.getElementById(prefix+"-make");
+  var catSel = document.getElementById(prefix+"-category");
+  makeSel.querySelector('option[value=""]').textContent = isBike ? "Bike company" : "Car company";
+  hostPopulateMakesFor(prefix, isBike ? BIKE_MAKERS : CAR_MAKERS);
+  makeSel.value = "";
+  catSel.innerHTML = isBike ? HOST_BIKE_CATEGORY_OPTIONS : HOST_CAR_CATEGORY_OPTIONS;
+  hostOnMakeChange(prefix);
+}
 
 function hostOnMakeChange(prefix){
   prefix = prefix || "host-car";
@@ -8426,8 +8475,8 @@ function showHost(){
    "host-rc-file","host-insurance-file","host-photo-file-0","host-photo-file-1","host-photo-file-2"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.value = "";
   });
-  document.getElementById("host-car-make").value = "";
-  hostOnMakeChange();
+  document.getElementById("host-car-vehicle-type").value = "car";
+  hostOnVehicleTypeChange("host-car");
   document.getElementById("host-car-category").value = "";
   document.getElementById("host-car-seats").value = 5;
   document.getElementById("host-car-fuel").value = "Petrol";
@@ -8553,6 +8602,7 @@ async function hostContinue(){
           city: document.getElementById("host-city").value.trim() || undefined,
           program: hostData.program || "direct",
           carName: carName,
+          vehicleType: document.getElementById("host-car-vehicle-type").value,
           category: document.getElementById("host-car-category").value || undefined,
           fuel: document.getElementById("host-car-fuel").value,
           transmission: document.getElementById("host-car-transmission").value,
@@ -9249,6 +9299,8 @@ function hostHideAddCar(){
   if(!form) return;
   form.style.display = "none";
   document.getElementById("hd-add-car-toggle").textContent = "+ Add Another Car";
+  document.getElementById("hd-add-car-vehicle-type").value = "car";
+  hostOnVehicleTypeChange("hd-add-car");
 }
 
 var _hdAddCarMakesPopulated = false;
@@ -9271,6 +9323,7 @@ async function hostAddCar(){
       method: "POST", headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         name: carName,
+        vehicleType: document.getElementById("hd-add-car-vehicle-type").value,
         category: document.getElementById("hd-add-car-category").value || undefined,
         fuel: document.getElementById("hd-add-car-fuel").value,
         transmission: document.getElementById("hd-add-car-transmission").value,

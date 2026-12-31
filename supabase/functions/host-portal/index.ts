@@ -134,7 +134,7 @@ async function mapHostCar(c: Record<string, unknown>) {
   }
 
   return {
-    id: c.id, name: c.name, category: c.category ?? null, fuel: c.fuel,
+    id: c.id, name: c.name, category: c.category ?? null, vehicleType: c.vehicle_type ?? "car", fuel: c.fuel,
     seats: c.seats, transmission: c.transmission, status: c.status,
     registrationNumber: c.registration_number ?? null,
     rcDocUrl, rcBackDocUrl, insuranceDocUrl, pucDocUrl, photoUrls, listedCarId, pauses,
@@ -215,6 +215,7 @@ Deno.serve(async (req) => {
       const { data: car, error } = await sb.from("host_cars").insert({
         host_id: hostId,
         name,
+        vehicle_type: body.vehicleType === "bike" ? "bike" : "car",
         category: body.category ? String(body.category) : null,
         fuel: body.fuel ? String(body.fuel) : "Petrol",
         seats: Number.isFinite(seats) && seats > 0 ? seats : 5,

@@ -106,6 +106,7 @@ Deno.serve(async (req) => {
       const { data: car, error: carErr } = await sb.from("host_cars").insert({
         host_id: hostId,
         name: carName,
+        vehicle_type: body.vehicleType === "bike" ? "bike" : "car",
         category: body.category ? String(body.category) : null,
         fuel: body.fuel ? String(body.fuel) : "Petrol",
         seats: Number.isFinite(seats) && seats > 0 ? seats : 5,

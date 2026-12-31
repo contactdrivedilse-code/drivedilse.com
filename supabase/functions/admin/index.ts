@@ -112,7 +112,7 @@ async function mapHostCar(c: Record<string, unknown>) {
     return data?.signedUrl ?? null;
   }))).filter((u): u is string => !!u);
   return {
-    id: c.id, hostId: c.host_id, name: c.name, category: c.category ?? null,
+    id: c.id, hostId: c.host_id, name: c.name, category: c.category ?? null, vehicleType: c.vehicle_type ?? "car",
     fuel: c.fuel, seats: c.seats, transmission: c.transmission, pricePerDay: c.price_per_day ?? null,
     registrationNumber: c.registration_number ?? null, plateType: c.plate_type ?? null,
     rcExpiry: c.rc_expiry ?? null, insuranceExpiry: c.insurance_expiry ?? null,
@@ -1977,7 +1977,8 @@ Deno.serve(async (req) => {
       const hc = hostCar as Record<string, unknown>;
       if (hc.status !== "verified") return json({ error: "Only a verified host car can be listed. Verify its documents first." }, 400);
 
-      const category = (hc.category as string) || "Hatchback";
+      const vehicleType = hc.vehicle_type === "bike" ? "bike" : "car";
+      const category = (hc.category as string) || (vehicleType === "bike" ? "Scooter" : "Hatchback");
       let pricePerDay = Number(body.pricePerDay) || 0;
       let deposit = Number(body.deposit) || 0;
       if (!pricePerDay) {
@@ -2009,7 +2010,7 @@ Deno.serve(async (req) => {
       }
 
       const { data: newCar, error: insErr } = await sb.from("cars").insert({
-        id: carId, name: hc.name, category, transmission: hc.transmission || "Manual",
+        id: carId, name: hc.name, category, vehicle_type: vehicleType, transmission: hc.transmission || "Manual",
         fuel: hc.fuel || "Petrol", seats: hc.seats || 5, price_per_day: pricePerDay,
         deposit, features: [], active: true, image_url: "", images: [],
         cover_photo: exteriorPhotos[0] || "", exterior_photos: exteriorPhotos,
